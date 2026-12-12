@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logic Labs</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<style>
+  :root {
+    --bg: #12161c; --panel: #1a2029; --panel2: #222a35; --edge: #35404f;
+    --text: #dbe3ee; --dim: #8693a5; --on: #35e0a1; --warn: #ffb454; --sel: #6cb6ff;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; display: flex; }
+  aside { width: 214px; background: var(--panel); border-right: 1px solid var(--edge); padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  aside > * { flex: none; }
+  aside h1 { font-size: 18px; margin: 0; letter-spacing: .2px; display: flex; align-items: center; gap: 10px; }
+  aside h1 img { width: 46px; height: 46px; flex: none; display: block; }
+  aside h2 { font-size: 12px; margin: 6px 0 0; color: var(--dim); font-weight: 600; }
+  .palette { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .chip { background: var(--panel2); border: 1px solid var(--edge); border-radius: 6px; padding: 8px 4px; text-align: center; cursor: grab; user-select: none; font-weight: 600; }
+  .chip:hover { border-color: var(--sel); }
+  .chip.in { color: var(--on); } .chip.out { color: var(--warn); }
+  .help { color: var(--dim); font-size: 12px; line-height: 1.55; }
+  .help b { color: var(--text); font-weight: 600; }
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--edge); }
+  button, select { background: var(--panel2); color: var(--text); border: 1px solid var(--edge); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--sel); }
+  button:focus-visible, select:focus-visible, canvas:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
+  .sep { width: 1px; height: 22px; background: var(--edge); margin: 0 4px; }
+  #stats { margin-left: auto; color: var(--dim); font-size: 12.5px; text-align: right; }
+  #stats.bad { color: var(--warn); }
+  #wrap { flex: 1; position: relative; min-height: 0; }
+  #toast { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: 90%; background: var(--panel); color: var(--warn); border: 1px solid var(--warn); border-radius: 8px; padding: 7px 12px; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  #modal { position: fixed; inset: 0; background: #000a; display: none; align-items: center; justify-content: center; z-index: 5; }
+  #modal.open { display: flex; }
+  #card { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 16px 18px; max-width: 80vw; max-height: 80vh; overflow: auto; }
+  #card h3 { margin: 0 0 10px; }
+  table { border-collapse: collapse; font-family: ui-monospace, Consolas, monospace; }
+  th, td { padding: 3px 12px; text-align: center; border-bottom: 1px solid var(--edge); }
+  th { color: var(--dim); font-weight: 600; }
+  td.o1 { color: var(--on); font-weight: 700; }
+  td.split, th.split { border-left: 2px solid var(--edge); }
+  .blocks { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .chip.blk { text-align: left; padding: 6px 9px; font-weight: 600; font-size: 12.5px; color: #7fe0d3; border-color: #2a5a55; }
+  .tool-on { border-color: var(--sel) !important; background: #24415c !important; }
+  .bsec { border-top: 1px solid var(--edge); padding-top: 4px; }
+  .bsec > .palette { margin: 4px 0; }
+  .bsec > summary { cursor: pointer; font-weight: 700; font-size: 12.5px; color: var(--text); padding: 4px 0; user-select: none; }
+  .bgrp { margin: 2px 0 2px 6px; }
+  .bgrp > summary { cursor: pointer; font-size: 12.5px; color: var(--dim); padding: 3px 0; user-select: none; }
+  .bgrp > summary:hover { color: var(--text); }
+  .chip.blk { display: flex; align-items: center; gap: 8px; }
+  .chip.blk .ico, .chip.clk .ico { flex: none; display: inline-flex; }
+  .chip.clk { color: #8ec5ff; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  #wavePanel { display: none; flex-direction: column; background: var(--panel); border-top: 1px solid var(--edge); }
+  #wavePanel.open { display: flex; }
+  #waveBar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--edge); }
+  #waveBar strong { margin-right: 4px; }
+  #waveChips { display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 10px 2px; font-size: 12px; }
+  #waveChips:empty { display: none; }
+  .wchip { background: var(--panel2); border: 1px solid var(--edge); border-radius: 12px; padding: 1px 3px 1px 9px; display: inline-flex; align-items: center; gap: 3px; }
+  .wchip button { border: 0; background: none; color: var(--dim); padding: 0 5px; cursor: pointer; font-size: 15px; line-height: 1.1; }
+  .wchip button:hover { color: var(--warn); }
+  #waveScroll { overflow-y: auto; max-height: 34vh; }
+  #wv { position: static; inset: auto; display: block; width: 100%; height: 60px; }   /* overrides the editor canvas rule */
+  .wmenu { position: relative; }
+  #wMenu { display: none; position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 8; min-width: 270px; max-height: 300px; overflow-y: auto;
+           background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; padding: 6px 10px 8px; box-shadow: 0 6px 20px #0008; }
+  #wMenu.open { display: block; }
+  #wMenu h4 { margin: 8px 0 3px; font-size: 11px; color: var(--dim); font-weight: 600; }
+  #wMenu label { display: flex; gap: 8px; align-items: center; padding: 2px 0; cursor: pointer; font-size: 13px; }
+  .sb { position: absolute; z-index: 3; background: #0004; border-radius: 6px; touch-action: none; }
+  #sbH { left: 0; right: 12px; bottom: 0; height: 12px; }
+  #sbV { top: 0; bottom: 12px; right: 0; width: 12px; }
+  .sb .thumb { position: absolute; background: var(--edge); border-radius: 6px; cursor: grab; }
+  #sbH .thumb { top: 2px; bottom: 2px; }
+  #sbV .thumb { left: 2px; right: 2px; }
+  .sb .thumb:hover, .sb.drag .thumb { background: var(--sel); }
+  #credit { position: absolute; right: 26px; bottom: 22px; text-align: right; font-size: 12px; line-height: 1.55;
+            color: var(--dim); pointer-events: none; user-select: none; }
+  #credit b { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<aside>
+  <h1><img src="/static/logo.png" width="46" height="46" alt="Logic Labs logo"><span>Logic Labs</span></h1>
+  <details class="bsec" open><summary>Inputs and outputs</summary><div class="palette" id="palIO"></div></details>
+  <details class="bsec" open><summary>Logic gates</summary><div class="palette" id="palette"></div></details>
+  <div id="blocks"></div>
+  <details class="bsec"><summary>How to use</summary>
+  <div class="help">
+    <b>Wire</b>: drag from an output pin (right side) to an input pin (left side). To route it, release in empty space (or just click the pin): every click on the canvas drops a <i>node</i> and the dashed trail continues from it; click an input pin to connect. Triple-click removes the trail. Double-click or Enter stops there and leaves a node; click a node to start a new wire from it, or drag it to move it. Two loose ends can be joined only if exactly one carries a signal. Backspace removes the last node, Esc cancels.<br>
+    <b>Switch</b>: click an INPUT box.<br>
+    <b>Select</b>: click, Shift-click, or drag a box.<br>
+    <b>Move a circuit</b>: press Select all (or drag a box), then drag inside the dashed frame, or use the arrow keys (Shift: bigger steps).<br>
+    <b>Copy / paste</b>: Ctrl+C / Ctrl+V (pastes at the cursor, works across tabs).<br>
+    <b>Scroll</b>: mouse wheel or two-finger touchpad swipe moves the canvas up / down (Shift + wheel: left / right); the slide bars do the same, and so do right/middle drag or Space + drag. Dragging a part to the edge makes the canvas grow and scroll. <b>Zoom</b>: Ctrl + wheel, touchpad pinch, or the − / % / + controls in the top bar.<br>
+    <b>More inputs</b>: select a gate and pick the input count in the toolbar menu (or press + / −).<br>
+    <b>Rename</b>: double-click any part or block, or select it and press F2.<br>
+    <b>Delete</b>: Del. Deleting an input, clock or output keeps its wires (they turn red and can be re-connected: drag a red end onto any input / output box or pin, or click the end to extend it with a new wire; Shift-drag moves all ends stacked on one spot, shown as \u00d7N). <b>Undo / redo</b>: Ctrl+Z / Ctrl+Y.<br>
+    <b>Branch a wire</b>: Alt-drag (or Ctrl-drag, or switch on <i>Branch wire</i> in the toolbar) from any point of a wire and drop it on an input pin. A wire that is not connected is kept and shown in <span style="color:#ff6b6b">red</span>: drag its end to a pin to connect it, or select it and press Delete. Esc cancels a wire you are drawing.<br>
+    <b>Clock</b>: drag CLOCK onto the canvas and wire it to a CLK pin. Select it to change speed, pause or step; click it to pause or run.<br>
+    <b>Reshape a wire</b>: click it, then drag the square handle on its middle segment, or drag <i>any</i> other part of it (round handles) to route it around other wires. Double-click the wire to reset its shape.<br>
+    <b>Waveform</b>: press Waveform in the toolbar, then add any input, clock, output, gate or block output to see its timing diagram.<br>
+    <b>Fit view</b>: F.
+  </div>
+  </details>
+</aside>
+<main>
+  <div id="bar">
+    <button id="bUndo" title="Ctrl+Z">Undo</button>
+    <button id="bRedo" title="Ctrl+Y">Redo</button>
+    <span class="sep"></span>
+    <button id="bAll" title="Select the whole circuit (Ctrl+A), then drag it">Select all</button>
+    <button id="bDel">Delete</button>
+    <button id="bRename" title="Rename the selected part (F2)">Rename</button>
+    <button id="bFit">Fit view</button>
+    <span class="sep"></span>
+    <button id="zOut" title="Zoom out" aria-label="Zoom out">&minus;</button>
+    <select id="zoomSel" aria-label="Zoom level" title="Zoom level">
+      <option id="zCur" value="c" hidden>100%</option>
+      <option value="10">10%</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option>
+      <option value="100">100%</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option>
+      <option value="300">300%</option><option value="400">400%</option>
+    </select>
+    <button id="zIn" title="Zoom in" aria-label="Zoom in">+</button>
+    <button id="bTruth">Truth table</button>
+    <button id="bWave" title="Show or hide the timing diagram">Waveform</button>
+    <button id="bBranch" title="When on, dragging from any point of a wire starts a new branch wire (same as Alt-drag)">Branch wire</button>
+    <span id="gateCtl" style="display:none;align-items:center;gap:6px">
+      <span class="sep"></span>
+      <span id="gateLbl" style="color:var(--dim);font-size:12.5px">Inputs</span>
+      <select id="gateN" aria-label="Number of inputs"></select>
+    </span>
+    <span id="clockCtl" style="display:none;align-items:center;gap:6px">
+      <span class="sep"></span>
+      <span style="color:var(--dim);font-size:12.5px">Clock</span>
+      <select id="clkHz" aria-label="Clock frequency">
+        <option value="0.5">0.5 Hz</option><option value="1">1 Hz</option><option value="2">2 Hz</option>
+        <option value="5">5 Hz</option><option value="10">10 Hz</option><option value="20">20 Hz</option>
+      </select>
+      <button id="clkRun">Pause</button>
+      <button id="clkStep" title="Toggle the clock once">Step</button>
+    </span>
+    <span class="sep"></span>
+    <select id="examples" aria-label="Load an example">
+      <option value="">Load example…</option>
+      <optgroup label="Combinational">
+        <option value="half">Half adder</option>
+        <option value="adder">N-bit ripple adder (gates)…</option>
+        <option value="adder4b">4-bit adder (one block)</option>
+      </optgroup>
+      <optgroup label="Latches (NAND gates)">
+        <option value="n_sr">SR latch (2 NAND)</option>
+        <option value="n_gsr">Gated SR latch (4 NAND)</option>
+        <option value="n_d">D latch (4 NAND)</option>
+      </optgroup>
+      <optgroup label="Flip-flops (NAND gates)">
+        <option value="n_srff">SR flip-flop, clocked (4 NAND)</option>
+        <option value="n_dff">D flip-flop, edge-triggered (6 NAND)</option>
+        <option value="n_jkff">JK flip-flop, master-slave (9 NAND)</option>
+        <option value="n_tff">T flip-flop, master-slave (9 NAND)</option>
+      </optgroup>
+      <optgroup label="Shift registers, 4-bit (blocks)">
+        <option value="b_siso">Serial in, serial out (SISO)</option>
+        <option value="b_sipo">Serial in, parallel out (SIPO)</option>
+        <option value="b_piso">Parallel in, serial out (PISO)</option>
+        <option value="b_pipo">Parallel in, parallel out (PIPO)</option>
+        <option value="b_usr">Universal shift register</option>
+        <option value="b_bidir">Bidirectional shift register</option>
+      </optgroup>
+      <optgroup label="ALU (blocks)">
+        <option value="b_alu">4-bit ALU (add, subtract, AND, OR)</option>
+      </optgroup>
+      <optgroup label="Other sequential">
+        <option value="latch">SR latch (NOR gates)</option>
+        <option value="counter">3-bit counter (T flip-flop blocks)</option>
+        <option value="clockdemo">Clocked 3-bit counter (automatic clock)</option>
+      </optgroup>
+    </select>
+    <button id="bSave">Save</button>
+    <button id="bLoad">Open</button>
+    <button id="bClear">Clear</button>
+    <input type="file" id="file" accept=".json" hidden>
+    <div id="stats">Ready</div>
+  </div>
+  <div id="wrap">
+  <canvas id="cv" tabindex="0"></canvas>
+  <div id="sbH" class="sb" title="Slide the canvas left / right"><div class="thumb"></div></div>
+  <div id="sbV" class="sb" title="Slide the canvas up / down"><div class="thumb"></div></div>
+  <div id="toast" role="alert"></div>
+  <div id="credit">
+    Designed by <b>Kamal</b><br>
+    Made with <b>AI</b>
+  </div>
+</div>
+  <div id="wavePanel">
+    <div id="waveBar">
+      <strong>Waveform</strong>
+      <div class="wmenu"><button id="wAdd">Add signal ▾</button><div id="wMenu"></div></div>
+      <button id="wSel" title="Add the selected gates, inputs, outputs, blocks or wires">Add selected</button>
+      <button id="wAll" title="Add every input, clock and output">Add all inputs &amp; outputs</button>
+      <select id="wWin" aria-label="Time window">
+        <option value="2">2 s</option><option value="5">5 s</option><option value="10" selected>10 s</option><option value="30">30 s</option><option value="60">60 s</option>
+      </select>
+      <button id="wPause">Pause</button>
+      <button id="wClear" title="Erase the recorded history">Clear</button>
+      <button id="wPng">Save PNG</button>
+      <button id="wClose">Close</button>
+    </div>
+    <div id="waveChips"></div>
+    <div id="waveScroll"><canvas id="wv"></canvas></div>
+  </div>
+</main>
+<div id="modal"><div id="card"></div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const GRID = 20;
+const VARIABLE = new Set(['AND','OR','NAND','NOR','XOR','XNOR']);
+const SYM = {NOT:'1', AND:'&', OR:'≥1', NAND:'&', NOR:'≥1', XOR:'=1', XNOR:'=1'};
+const INV = new Set(['NOT','NAND','NOR','XNOR']);
+const C = { bg:'#12161c', grid:'#27303c', panel:'#1e2631', edge:'#566377', sel:'#6cb6ff',
+            on:'#35e0a1', off:'#5d6a7d', led:'#ffd45e', text:'#dbe3ee', dim:'#8693a5' };
+
+let comps = new Map(), wires = [], nextId = 1, nextWid = 1;
+let vals = new Map();
+let view = { s: 1, ox: 80, oy: 80 };
+let selC = new Set(), selW = new Set();
+let undoS = [], redoS = [];
+let mouse = { wx: 0, wy: 0, over: false };
+let drag = null, spaceDown = false, needsDraw = false;
+let laneDirty = true;   // wire lanes (see 'avoid wire overlap') must be recomputed
+let tri = null;        // what the last double-click did to a trail (for triple-click)
+let wdraw = null;      // a wire that is being routed node by node (see 'routing a new wire')
+let chipDefs = {};
+const clockTimers = new Map();
+let pendingSets = 0, clkKey = '';
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const SESSION = newId();          // one server-side circuit per tab
+let doc = newId();                // changes on new / opened circuits, which resets stored state
+let stat = { gates: 0, levels: 0, fb: 0, eng: null, rt: null, osc: false };
+
+/* ---------- palette ---------- */
+const CLOCK_ICON = '<svg width="26" height="16" viewBox="0 0 26 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M1 12 H6 V4 H13 V12 H20 V4 H25"/></svg>';
+/* small schematic symbols for the ready-made blocks (shown in the sidebar menu only) */
+const BLOCK_SYM = {
+  HALF_ADDER: { t: 'HA', i: 2, o: 2 }, FULL_ADDER: { t: 'FA', i: 3, o: 2 }, ADDER4: { t: '4+', i: 4, o: 2 },
+  MUX2: { t: '2:1', trap: true, i: 2, o: 1, sel: true }, MUX4: { t: '4:1', trap: true, i: 4, o: 1, sel: true },
+  DECODER24: { t: '2:4', i: 2, o: 4 }, SR_LATCH: { t: 'SR', i: 2, o: 2 }, D_LATCH: { t: 'D', i: 2, o: 2 },
+  MUX8: { t: '8:1', trap: true, i: 4, o: 1, sel: true }, DEMUX12: { t: '1:2', rtrap: true, i: 1, o: 2, sel: true },
+  DEMUX14: { t: '1:4', rtrap: true, i: 1, o: 4, sel: true }, ENCODER42: { t: 'ENC', i: 4, o: 3 }, ENCODER83: { t: '8:3', i: 4, o: 4 },
+  DECODER38: { t: '3:8', i: 3, o: 4 }, SRFF: { t: 'SR', i: 3, o: 2, clk: true },
+  DFF: { t: 'D', i: 2, o: 2, clk: true }, JKFF: { t: 'JK', i: 3, o: 2, clk: true }, TFF: { t: 'T', i: 2, o: 2, clk: true },
+};
+function blockIcon(name) {
+  const m = BLOCK_SYM[name] || { t: '?', i: 2, o: 1 };
+  const W = 46, H = 32, x0 = 11, x1 = 35, y0 = 3, y1 = 29, yy = (k, n) => y0 + (y1 - y0) * (k + 1) / (n + 1);
+  let g = '';
+  const body = m.rtrap ? `<polygon points="${x0},${y0 + 6} ${x1},${y0} ${x1},${y1} ${x0},${y1 - 6}"/>` : m.trap ? `<polygon points="${x0},${y0} ${x1},${y0 + 6} ${x1},${y1 - 6} ${x0},${y1}"/>` : `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="3"/>`;
+  for (let k = 0; k < m.i; k++) g += `<line x1="3" y1="${yy(k, m.i)}" x2="${x0}" y2="${yy(k, m.i)}"/>`;
+  for (let k = 0; k < m.o; k++) g += `<line x1="${x1}" y1="${yy(k, m.o)}" x2="${W - 3}" y2="${yy(k, m.o)}"/>`;
+  if (m.sel) g += `<line x1="${(x0 + x1) / 2}" y1="${y1 - 3}" x2="${(x0 + x1) / 2}" y2="${H}"/>`;
+  if (m.clk) { const y = yy(m.i - 1, m.i); g += `<polygon points="${x0},${y - 3.5} ${x0 + 5},${y} ${x0},${y + 3.5}" fill="none"/>`; }
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${body}${g}<text x="${(x0 + x1) / 2 + (m.trap ? -1 : 0)}" y="${(y0 + y1) / 2 + 3}" text-anchor="middle" font-size="9" font-weight="700" font-family="Segoe UI, sans-serif" fill="currentColor" stroke="none">${m.t}</text></svg>`;
+}
+const PAL = ['INPUT','OUTPUT','AND','OR','NOT','NAND','NOR','XOR','XNOR','CLOCK'];
+PAL.forEach(t => {
+  const d = document.createElement('div');
+  d.className = 'chip' + (t === 'INPUT' ? ' in' : t === 'OUTPUT' ? ' out' : t === 'CLOCK' ? ' clk' : '');
+  if (t === 'CLOCK') d.innerHTML = '<span class="ico">' + CLOCK_ICON + '</span><span>CLOCK</span>'; else d.textContent = t;
+  d.draggable = true;
+  d.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', 'gate:' + t));
+  d.addEventListener('click', () => {            // click = place at centre of view
+    pushUndo();
+    const r = cv.getBoundingClientRect();
+    const p = toWorld(r.width / 2, r.height / 2);
+    const c = addComp(t, p.x - 30 + Math.random() * 60, p.y - 20 + Math.random() * 60);
+    selC = new Set([c.id]); selW.clear(); markDirty();
+  });
+  $(['INPUT', 'OUTPUT', 'CLOCK'].includes(t) ? 'palIO' : 'palette').appendChild(d);
+});
+cv.addEventListener('dragover', e => e.preventDefault());
+cv.addEventListener('drop', e => {
+  e.preventDefault();
+  const t = e.dataTransfer.getData('text/plain');
+  const r = cv.getBoundingClientRect();
+  const p = toWorld(e.clientX - r.left, e.clientY - r.top);
+  let c;
+  if (t.startsWith('gate:')) { pushUndo(); c = addComp(t.slice(5), p.x - 30, p.y - 20); }
+  else if (t.startsWith('chip:') && chipDefs[t.slice(5)]) { pushUndo(); c = addChip(t.slice(5), p.x - 60, p.y - 30); }
+  else return;
+  selC = new Set([c.id]); selW.clear(); markDirty();
+});
+function makeBlockChip(def) {
+  const d = document.createElement('div');
+  d.className = 'chip blk'; d.title = def.desc; d.draggable = true;
+  d.innerHTML = '<span class="ico">' + blockIcon(def.name) + '</span><span>' + def.title + '</span>';
+  d.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', 'chip:' + def.name));
+  d.addEventListener('click', () => {
+    pushUndo();
+    const r = cv.getBoundingClientRect(), p = toWorld(r.width / 2, r.height / 2);
+    const c = addChip(def.name, p.x - 60 + Math.random() * 60, p.y - 30 + Math.random() * 60);
+    selC = new Set([c.id]); selW.clear(); markDirty();
+  });
+  return d;
+}
+/* blocks are listed under collapsible sections (Combinational / Sequential) and, inside them, groups (Adders, MUX, ...) */
+function buildBlocks(list) {
+  const box = $('blocks'); box.innerHTML = '';
+  const secs = new Map();
+  list.forEach(def => {
+    const sn = def.section || 'Blocks', gn = def.group || '';
+    if (!secs.has(sn)) secs.set(sn, new Map());
+    const gm = secs.get(sn); if (!gm.has(gn)) gm.set(gn, []); gm.get(gn).push(def);
+  });
+  for (const [sn, groups] of secs) {
+    const det = document.createElement('details'); det.className = 'bsec'; det.open = true;
+    const sum = document.createElement('summary'); sum.textContent = sn; det.appendChild(sum);
+    for (const [gn, defs] of groups) {
+      const g = document.createElement('details'); g.className = 'bgrp';
+      const gs = document.createElement('summary'); gs.textContent = gn + ' (' + defs.length + ')'; g.appendChild(gs);
+      const col = document.createElement('div'); col.className = 'blocks';
+      defs.forEach(def => col.appendChild(makeBlockChip(def)));
+      g.appendChild(col); det.appendChild(g);
+    }
+    box.appendChild(det);
+  }
+}
+
+/* ---------- model ---------- */
+const snap = v => Math.round(v / GRID) * GRID;
+const BLOCK_PREFIX = { HALF_ADDER: 'HA', FULL_ADDER: 'FA', ADDER4: 'ADD', MUX2: 'MUX', MUX4: 'MUX', MUX8: 'MUX',
+  DEMUX12: 'DMX', DEMUX14: 'DMX', ENCODER42: 'ENC', ENCODER83: 'ENC', DECODER24: 'DEC', DECODER38: 'DEC',
+  SR_LATCH: 'SRL', D_LATCH: 'DL', DFF: 'DFF', JKFF: 'JKFF', TFF: 'TFF', SRFF: 'SRFF' };
+const nameTaken = (name, self) => [...comps.values()].some(c => c !== self && c.label === name);
+function autoLabel(type, chip) {                          // first name of this kind that is not in use
+  for (let k = 0; ; k++) {
+    const name = type === 'CHIP' ? (BLOCK_PREFIX[chip] || 'BLK') + (k + 1)
+      : type === 'OUTPUT' ? 'Y' + k : type === 'CLOCK' ? 'CLK' + (k ? k + 1 : '')
+      : String.fromCharCode(65 + k % 26) + (k >= 26 ? Math.floor(k / 26) : '');
+    if (!nameTaken(name)) return name;
+  }
+}
+function renameComp(c) {
+  if (!c) return;
+  const v = prompt('Name for this ' + (c.type === 'CHIP' ? chipDefs[c.chip].title : c.type), c.label || '');
+  if (v === null) return;
+  const name = v.trim().slice(0, 16), isGate = c.type !== 'CHIP' && !['INPUT', 'OUTPUT', 'CLOCK'].includes(c.type);
+  if (name === (c.label || '') || (!name && !isGate)) return;
+  if (name && nameTaken(name, c)) { setStatus('The name "' + name + '" is already used.', true); return; }
+  pushUndo();
+  if (name) c.label = name; else delete c.label;
+  renderChips(); need();
+}
+function addComp(type, x, y, extra = {}) {
+  const n = (type === 'INPUT' || type === 'CLOCK') ? 0 : (type === 'OUTPUT' || type === 'NOT') ? 1 : 2;
+  const c = { id: nextId++, type, x: snap(x), y: snap(y), n, state: 0 };
+  if (type === 'INPUT' || type === 'OUTPUT' || type === 'CLOCK') c.label = autoLabel(type);
+  if (type === 'CLOCK') { c.hz = 1; c.run = true; }
+  Object.assign(c, extra);
+  comps.set(c.id, c);
+  return c;
+}
+function addChip(name, x, y) {
+  const def = chipDefs[name];
+  const c = { id: nextId++, type: 'CHIP', chip: name, x: snap(x), y: snap(y), n: def.inputs.length, state: 0, label: autoLabel('CHIP', name) };
+  comps.set(c.id, c);
+  return c;
+}
+/* wires: from = source component, fp = which output pin of it (0 for normal gates), to = destination, pin = input pin */
+function connect(from, fp, to, pin) {
+  wires = wires.filter(w => !(w.to === to && w.pin === pin));
+  wires.push({ id: nextWid++, from, fp, to, pin });
+}
+const chipOf = c => (c.type === 'CHIP' ? chipDefs[c.chip] : null);
+const nOut = c => { const d = chipOf(c); return d ? d.outputs.length : c.type === 'OUTPUT' ? 0 : 1; };
+const hasOut = c => nOut(c) > 0;
+const outKey = (c, k) => (c.type === 'CHIP' ? c.id + '.' + k : c.id);   // key used by the server's value table
+function dims(c) {
+  const d = chipOf(c);
+  if (d) return { w: 120, h: (Math.max(d.inputs.length, d.outputs.length) + 2) * 20 };
+  if (c.type === 'INPUT' || c.type === 'CLOCK') return { w: 46, h: 32 };
+  if (c.type === 'OUTPUT') return { w: 40, h: 40 };
+  return { w: 60, h: Math.max(40, c.n * 20) };
+}
+const pinY = (c, k, count) => c.y + (dims(c).h - (count - 1) * 20) / 2 + k * 20;   // block pins: 20 px apart, centred
+function inPin(c, i) {
+  if (chipOf(c)) return { x: c.x, y: pinY(c, i, c.n) };
+  const d = dims(c), sp = d.h / c.n; return { x: c.x, y: c.y + sp * (i + .5) };
+}
+function outPin(c, k = 0) {
+  if (chipOf(c)) return { x: c.x + dims(c).w, y: pinY(c, k, nOut(c)) };
+  const d = dims(c); return { x: c.x + d.w, y: c.y + d.h / 2 };
+}
+
+/* ---------- undo / redo ---------- */
+const snapshot = () => JSON.stringify({ comps: [...comps.values()], wires, nextId, nextWid, doc });
+function restore(s) {
+  const d = JSON.parse(s);
+  comps = new Map(d.comps.map(c => [c.id, c]));
+  wires = d.wires; nextId = d.nextId; nextWid = d.nextWid; doc = d.doc || newId();
+  for (const c of comps.values()) if (c.type === 'CHIP' && !c.label) c.label = autoLabel('CHIP', c.chip);
+  selC.clear(); selW.clear(); markDirty();
+}
+function pushUndo() { undoS.push(snapshot()); if (undoS.length > 150) undoS.shift(); redoS = []; }
+function undo() { if (!undoS.length) return; redoS.push(snapshot()); restore(undoS.pop()); }
+function redo() { if (!redoS.length) return; undoS.push(snapshot()); restore(redoS.pop()); }
+
+/* ---------- backend communication (serialised queue) ---------- */
+let q = Promise.resolve(), compileQueued = false;
+const enqueue = fn => (q = q.then(fn).catch(e => setStatus(e.message, true)));
+async function api(path, body) {
+  const t = performance.now();
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, session: SESSION, doc }) });
+  const j = await r.json().catch(() => ({ error: r.statusText }));
+  if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status });
+  j._rt = performance.now() - t;
+  return j;
+}
+function circuit(sorted) {
+  let list = [...comps.values()];
+  if (sorted) list.sort((a, b) => a.y - b.y || a.x - b.x);
+  return {
+    components: list.map(c => ({ id: c.id, type: c.type === 'CLOCK' ? 'INPUT' : c.type, n: c.n, state: c.state, label: c.label, chip: c.chip })),
+    wires: wires.filter(w => w.from != null && w.to != null).map(w => ({ from: w.from, fp: w.fp || 0, to: w.to, pin: w.pin })),
+  };
+}
+function markDirty() {
+  need(); syncClocks();
+  if (compileQueued) return;
+  compileQueued = true;
+  setTimeout(() => enqueue(async () => {
+    compileQueued = false;
+    const j = await api('/api/compile', circuit());
+    vals = new Map(Object.entries(j.values).map(([k, v]) => [/^\d+$/.test(k) ? +k : k, v]));
+    waveSync(performance.now());
+    stat = { gates: j.stats.gates, levels: j.stats.levels, fb: j.stats.feedback_gates, eng: j.stats.compile_ms, rt: j._rt, osc: j.oscillating, compiled: true };
+    renderStats(); need();
+  }), 20);
+}
+function sendSet(changes) {
+  const t0 = performance.now();                    // moment of the switch/clock event, used by the waveform
+  enqueue(async () => {
+    let j;
+    try { j = await api('/api/set', { changes }); }
+    catch (e) { if (e.status === 409) return markDirty(); throw e; }   // server restarted: send the circuit again
+    for (const [id, v] of j.changed) { vals.set(id, v); recordChange(id, v, t0); }
+    stat.eng = j.eval_ms; stat.rt = j._rt; stat.osc = j.oscillating; stat.compiled = false;
+    renderStats(); need();
+  });
+}
+function setStatus(msg, bad) { const s = $('stats'); s.textContent = msg; s.className = bad ? 'bad' : ''; }
+function renderStats() {
+  const s = $('stats');
+  const parts = [`${stat.gates.toLocaleString()} gates`, `${stat.levels} levels`];
+  if (stat.fb) parts.push(`${stat.fb} in feedback loops`);
+  parts.push(`${stat.compiled ? 'compile' : 'engine'} ${stat.eng} ms`, `round trip ${stat.rt.toFixed(1)} ms`);
+  s.textContent = parts.join(' · ') + (stat.osc ? '   ⚠ circuit oscillates (never settles)' : '');
+  s.className = stat.osc ? 'bad' : '';
+}
+
+/* ---------- view helpers ---------- */
+const toWorld = (px, py) => ({ x: (px - view.ox) / view.s, y: (py - view.oy) / view.s });
+function pos(e) { const r = cv.getBoundingClientRect(); return toWorld(e.clientX - r.left, e.clientY - r.top); }
+function need() { laneDirty = true; if (!needsDraw) { needsDraw = true; requestAnimationFrame(draw); } }
+function resize() {
+  const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d); need();
+}
+new ResizeObserver(resize).observe($('wrap'));
+
+/* ---------- hit testing ---------- */
+function pinAt(x, y) {
+  const r = 10;
+  for (const c of comps.values()) {
+    for (let k = 0; k < nOut(c); k++) { const o = outPin(c, k); if (Math.hypot(o.x - x, o.y - y) < r) return { kind: 'out', id: c.id, fp: k }; }
+    for (let i = 0; i < c.n; i++) { const p = inPin(c, i); if (Math.hypot(p.x - x, p.y - y) < r) return { kind: 'in', id: c.id, pin: i }; }
+  }
+  return null;
+}
+/* drop target for a wire end: an exact pin, or (added) anywhere on the box of an INPUT / CLOCK (its output pin) or an OUTPUT (its input pin).
+   kind = 'out' | 'in' | null (either); `not` = a component id to ignore. */
+function snapPin(x, y, kind, not) {
+  const t = pinAt(x, y); if (t) return t;
+  const c = bodyAt(x, y); if (!c || c.id === not) return null;
+  if (kind !== 'in' && (c.type === 'INPUT' || c.type === 'CLOCK')) return { kind: 'out', id: c.id, fp: 0 };
+  if (kind !== 'out' && c.type === 'OUTPUT') return { kind: 'in', id: c.id, pin: 0 };
+  return null;
+}
+function bodyAt(x, y) {
+  const arr = [...comps.values()];
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const c = arr[i], d = dims(c);
+    if (x >= c.x && x <= c.x + d.w && y >= c.y && y <= c.y + d.h) return c;
+  }
+  return null;
+}
+function route(a, b, mo = 0) {     // mo = how far the user dragged the middle segment
+  if (b.x > a.x + 20) {
+    const mx = Math.max(a.x + 10, Math.min(b.x - 10, Math.round((a.x + b.x) / 2 / 10) * 10 + mo));
+    return [a, { x: mx, y: a.y }, { x: mx, y: b.y }, b];
+  }
+  const my = (a.y + b.y) / 2 + mo;
+  return [a, { x: a.x + 14, y: a.y }, { x: a.x + 14, y: my }, { x: b.x - 14, y: my }, { x: b.x - 14, y: b.y }, b];
+}
+function wirePts(w) {
+  const A = wireA(w), B = wireB(w);
+  if (!A || !B) return null;
+  if (hasPath(w)) return derivePath(A, B, w.path);
+  if (!w.mo) {                                            // automatic route: use its own lane so it does not lie on another signal's wire
+    ensureLanes();
+    const L = laneCache.get(w);
+    if (L && L.ax === A.x && L.ay === A.y && L.bx === B.x && L.by === B.y) return L.pts;
+  }
+  return route(A, B, w.mo || 0);
+}
+/* ---------- avoid wire overlap ----------
+   Wires of different signals never share a stretch of line.  Every automatically routed wire (one the user has not
+   reshaped) looks for the nearest free "lane" for its vertical channel (and for the horizontal one when it has to go
+   backwards).  Wires from the SAME output may still share a line (that is one signal).  Wires the user shaped by hand are
+   left exactly as drawn, and other wires keep out of their way.  Skipped above LANE_MAX wires to keep big circuits fast. */
+const laneCache = new Map(), LANE_MAX = 1500;
+let laneBusy = false, laneSig = null;
+function laneSignature() {                                  // cheap fingerprint of everything the lanes depend on (not of pan / zoom)
+  let h = wires.length | 0;
+  const mix = v => { h = (Math.imul(h, 31) + (Math.round(v * 4) | 0)) | 0; };
+  for (const w of wires) {
+    const A = wireA(w), B = wireB(w);
+    mix(w.id); mix(w.from == null ? -1 : w.from); mix(w.fp || 0);
+    if (!A || !B) { mix(-7); continue; }
+    mix(A.x); mix(A.y); mix(B.x); mix(B.y); mix(w.mo || 0);
+    if (w.path) { mix(w.path.length); for (const q of w.path) { mix(q.x); mix(q.y); } }
+  }
+  return h;
+}
+function ensureLanes() {
+  if (!laneDirty || laneBusy) return;
+  if (drag && drag.mode === 'move' && drag.moved) return;   // while a part is being dragged keep the lanes still; they settle on release
+  laneDirty = false;
+  if (wires.length > LANE_MAX) { laneCache.clear(); laneSig = null; return; }
+  const sig = laneSignature();
+  if (sig === laneSig) return;                              // nothing that matters changed (e.g. only panned / zoomed)
+  laneSig = sig; laneBusy = true; laneCache.clear();
+  try {
+    const occ = new Map();
+    const segs = pts => {
+      const out = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        if (a.x === b.x && a.y !== b.y) out.push(['V', a.x, Math.min(a.y, b.y), Math.max(a.y, b.y)]);
+        else if (a.y === b.y && a.x !== b.x) out.push(['H', a.y, Math.min(a.x, b.x), Math.max(a.x, b.x)]);
+      }
+      return out;
+    };
+    const reg = (pts, src) => { for (const [o, c, lo, hi] of segs(pts)) { const k = o + c; let l = occ.get(k); if (!l) occ.set(k, l = []); l.push({ lo, hi, src }); } };
+    const cost = (pts, src) => {                           // total length that lies on top of another signal's wire
+      let t = 0;
+      for (const [o, c, lo, hi] of segs(pts)) {
+        const l = occ.get(o + c); if (!l) continue;
+        for (const q of l) if (q.src !== src && q.lo <= hi && lo <= q.hi) t += Math.min(hi, q.hi) - Math.max(lo, q.lo) + 1;
+      }
+      return t;
+    };
+    const srcOf = w => (w.from != null ? w.from + ':' + (w.fp || 0) : 'w' + w.id);
+    const auto = [];
+    for (const w of wires) {                               // hand-shaped wires first: they are fixed
+      const A = wireA(w), B = wireB(w); if (!A || !B) continue;
+      if (hasPath(w)) reg(derivePath(A, B, w.path), srcOf(w));
+      else if (w.mo) reg(route(A, B, w.mo), srcOf(w));
+      else auto.push([w, A, B]);
+    }
+    const ladder = (n, f) => {                             // try offsets 0, +10, -10, +20, -20 ... ; keep the cheapest
+      let best = null, bc = Infinity;
+      for (let k = 0; k <= n; k++) for (const sg of k ? [1, -1] : [1]) {
+        const r = f(sg * k * 10); if (!r) continue;
+        if (r.c < bc) { bc = r.c; best = r; if (!bc) return best; }
+      }
+      return best;
+    };
+    for (const [w, A, B] of auto) {
+      const src = srcOf(w); let pts;
+      if (B.x > A.x + 20) {                                // forward: one vertical channel
+        const lo = A.x + 10, hi = B.x - 10, base = Math.max(lo, Math.min(hi, Math.round((A.x + B.x) / 2 / 10) * 10));
+        const r = ladder(24, o => { const mx = base + o; if (mx < lo || mx > hi) return null; const q = [A, { x: mx, y: A.y }, { x: mx, y: B.y }, B]; return { q, c: cost(q, src) }; });
+        pts = r ? r.q : route(A, B, 0);
+      } else {                                             // backward: out, down / up, across, down / up, in
+        const x1d = A.x + 14, x2d = B.x - 14, my0 = (A.y + B.y) / 2;
+        const ry = ladder(24, o => { const q = [{ x: x2d, y: my0 + o }, { x: x1d, y: my0 + o }]; return { my: my0 + o, c: cost(q, src) }; });
+        const my = ry ? ry.my : my0;
+        const r1 = ladder(24, o => o < 0 ? null : { x: x1d + o, c: cost([A, { x: x1d + o, y: A.y }, { x: x1d + o, y: my }], src) });
+        const r2 = ladder(24, o => o > 0 ? null : { x: x2d + o, c: cost([{ x: x2d + o, y: my }, { x: x2d + o, y: B.y }, B], src) });
+        const x1 = r1 ? r1.x : x1d, x2 = r2 ? r2.x : x2d;
+        pts = [A, { x: x1, y: A.y }, { x: x1, y: my }, { x: x2, y: my }, { x: x2, y: B.y }, B];
+      }
+      reg(pts, src);
+      laneCache.set(w, { pts, ax: A.x, ay: A.y, bx: B.x, by: B.y });
+    }
+  } finally { laneBusy = false; }
+}
+function segDist(px, py, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+  let t = l ? ((px - a.x) * dx + (py - a.y) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+}
+/* ---------- wires that can be dragged from any point ----------
+   w.path = the inner corner points of the wire. The wire always stays orthogonal: it leaves the output pin
+   horizontally, then alternates vertical / horizontal, and enters the input pin horizontally. */
+const hasPath = w => w.path && w.path.length && w.path.length % 2 === 0;
+function derivePath(A, B, path) {
+  const n = path.length, pts = [A];
+  let prev = A;
+  for (let i = 1; i <= n; i++) {
+    const q = path[i - 1]; let cur;
+    if (i % 2 === 1) {                                   // vertical run: its x is free
+      let x = q.x;
+      if (B.x - 10 >= A.x + 10) { if (i === 1) x = Math.max(x, A.x + 10); if (i === n - 1) x = Math.min(x, B.x - 10); }
+      cur = { x, y: prev.y };
+    } else cur = { x: prev.x, y: i === n ? B.y : q.y };  // horizontal run: its y is free (the last one lands on the input pin)
+    pts.push(cur); prev = cur;
+  }
+  pts.push(B); return pts;
+}
+function segIndexAt(pts, x, y, tol) {
+  let best = -1, bd = tol;
+  for (let i = 0; i < pts.length - 1; i++) { const d = segDist(x, y, pts[i], pts[i + 1]); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+function dragWirePath(d, p) {
+  const w = d.w, A = wireA(w), B = wireB(w); if (!A || !B) return;
+  const n = d.base.length, k = d.k, g = v => Math.round(v / 10) * 10;
+  const path = d.base.map(q => ({ x: q.x, y: q.y }));
+  if (k % 2 === 1) {                                     // vertical segment between inner points: move left / right
+    let x = g(p.x); if (k === 1) x = Math.max(x, A.x + 10); if (k === n - 1) x = Math.min(x, B.x - 10);
+    path[k - 1].x = x;
+  } else if (k === 0) {                                  // first segment (touches the output pin): add a small jog so it can move up / down
+    const y = g(p.y), sx = Math.max(A.x + 10, Math.min(A.x + 20, path[0].x - 10));
+    path.unshift({ x: sx, y: A.y }, { x: sx, y });
+  } else if (k === n) {                                  // last segment (touches the input pin): same idea at the other end
+    const y = g(p.y), xv = path[n - 2].x, ex = Math.min(Math.max(xv + 10, B.x - 20), B.x - 10);
+    path.splice(n - 1, 1, { x: 0, y }, { x: ex, y: 0 }, { x: 0, y: B.y });
+  } else path[k - 1].y = g(p.y);                         // horizontal segment between inner points: move up / down
+  d.changed = true; w.path = path;
+}
+function normalizePath(w) {                              // remove zero-length pieces so the path stays tidy
+  const A = wireA(w), B = wireB(w); if (!A || !B || !w.path) return;
+  const pts = derivePath(A, B, w.path);
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 1; i < pts.length - 2; i++) {
+      if (pts[i].x === pts[i + 1].x && pts[i].y === pts[i + 1].y) { pts.splice(i, 2); again = true; break; }
+    }
+  }
+  const inner = pts.slice(1, -1).map(q => ({ x: q.x, y: q.y }));
+  if (inner.length) w.path = inner; else delete w.path;
+}
+function finishWirePath(d) {
+  const w = d.w; if (!d.changed) return;
+  normalizePath(w);
+  const pts = wirePts(w);
+  if (!pts || JSON.stringify(pts) === d.pts0) { if (d.hadPath) w.path = d.base; else delete w.path; return; }   // nothing really changed
+  undoS.push(d.snap); if (undoS.length > 150) undoS.shift(); redoS = [];                                         // one undo step
+  need();
+}
+function drawHandles(w, pts) {
+  const legacy = hasPath(w) ? -1 : (pts.length === 4 ? 1 : 2);
+  if (legacy >= 0) drawHandle(pts);                      // the original square handle on the middle segment
+  for (let k = 0; k < pts.length - 1; k++) {             // round handles on every other segment
+    if (k === legacy) continue;
+    const a = pts[k], b = pts[k + 1]; if (Math.hypot(b.x - a.x, b.y - a.y) < 14) continue;
+    ctx.beginPath(); ctx.arc((a.x + b.x) / 2, (a.y + b.y) / 2, 4.5, 0, 7);
+    ctx.fillStyle = C.sel; ctx.fill(); ctx.strokeStyle = C.bg; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+}
+/* ---------- branches, and wires that are not connected (kept, drawn in red) ----------
+   A wire normally has `from` (an output pin) and `to` (an input pin). A wire with only one end connected stores the
+   loose end as a point: w.fe (free end, when `to` is null) or w.fs (free start, when `from` is null). */
+let branchMode = false;
+const snap10 = v => Math.round(v / 10) * 10;
+const isDangling = w => w.from == null || w.to == null;
+function wireA(w) { const a = w.from != null && comps.get(w.from); return a ? outPin(a, w.fp || 0) : (w.fs || null); }
+function wireB(w) { const b = w.to != null && comps.get(w.to); return b ? inPin(b, w.pin) : (w.fe || null); }
+const freeR = () => Math.max(9, 10 / view.s);              // grab radius of a loose end (stays easy to hit when zoomed out)
+function freeEndAt(x, y) {
+  const r = freeR();
+  for (let i = wires.length - 1; i >= 0; i--) {
+    const w = wires[i];
+    if (w.to == null && w.fe && Math.hypot(w.fe.x - x, w.fe.y - y) < r) return { w, end: 'to' };
+    if (w.from == null && w.fs && Math.hypot(w.fs.x - x, w.fs.y - y) < r) return { w, end: 'from' };
+  }
+  return null;
+}
+function branchPoint(pts, k, p) {                         // where on segment k the new wire starts
+  const a = pts[k], b = pts[k + 1];
+  if (a.y === b.y) {
+    const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x);
+    return { x: hi - lo >= 30 ? Math.max(lo + 10, Math.min(hi - 10, snap10(p.x))) : Math.round((lo + hi) / 2), y: a.y };
+  }
+  const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);
+  return { x: a.x, y: hi - lo >= 30 ? Math.max(lo + 10, Math.min(hi - 10, snap10(p.y))) : Math.round((lo + hi) / 2) };
+}
+function buildBranch(pts, k, J, B) {                      // inner points: follow the old wire up to J, then head for B
+  const inner = pts.slice(1, k + 1).map(q => ({ x: q.x, y: q.y }));
+  inner.push({ x: J.x, y: J.y });
+  if (k % 2 === 0) {                                      // J is on a horizontal piece: turn vertical there
+    if (J.x <= B.x - 10) inner.push({ x: J.x, y: B.y });
+    else { const ym = snap10((J.y + B.y) / 2), bx = B.x - 14; inner.push({ x: J.x, y: ym }, { x: bx, y: ym }, { x: bx, y: B.y }); }
+  } else {                                                // J is on a vertical piece: turn horizontal there
+    const tx = B.x - 10 >= J.x + 10 ? Math.max(J.x + 10, B.x - 20) : B.x - 14;
+    inner.push({ x: tx, y: J.y }, { x: tx, y: B.y });
+  }
+  return inner;
+}
+function rebranchWire(w) {                                // keep a branch wire's start at its junction after an end moved
+  if (!w.jn) return;
+  const B = wireB(w), pts = wirePts(w); if (!B || !pts) return;
+  const idx = pts.findIndex((q, i) => i > 0 && q.x === w.jn.x && q.y === w.jn.y);
+  if (idx >= 1) w.path = buildBranch(pts, idx - 1, w.jn, B);
+}
+function leaveDangling(d, p) {                            // a wire was dropped in empty space: keep it (red)
+  const src = d.src != null ? comps.get(d.src) : null, dc = d.dst ? comps.get(d.dst.id) : null;
+  const o = src ? outPin(src, d.sfp || 0) : (dc ? inPin(dc, d.dst.pin) : null);
+  if (!o || Math.hypot(p.x - o.x, p.y - o.y) < 14) return;     // just a click, not a drag
+  pushUndo();
+  const pt = { x: snap10(p.x), y: snap10(p.y) }, id = nextWid++;
+  wires.push(src ? { id, from: d.src, fp: d.sfp || 0, to: null, pin: 0, fe: pt } : { id, from: null, fp: 0, to: d.dst.id, pin: d.dst.pin, fs: pt });
+  selC.clear(); selW = new Set([id]); need();
+}
+function finishBranch(d, e) {
+  const p = pos(e), t = pinAt(p.x, p.y);
+  if (t && t.kind === 'in') {
+    const B = inPin(comps.get(t.id), t.pin), id = nextWid++;
+    pushUndo();
+    wires = wires.filter(o => !(o.to === t.id && o.pin === t.pin));
+    wires.push({ id, from: d.src, fp: d.sfp || 0, to: t.id, pin: t.pin, jn: d.J, path: buildBranch(d.pts, d.k, d.J, B) });
+    selC.clear(); selW = new Set([id]); markDirty(); return;
+  }
+  if (Math.hypot(p.x - d.J.x, p.y - d.J.y) < 14) return;
+  const fe = { x: snap10(p.x), y: snap10(p.y) }, id = nextWid++;
+  pushUndo();
+  wires.push({ id, from: d.src, fp: d.sfp || 0, to: null, pin: 0, fe, jn: d.J, path: buildBranch(d.pts, d.k, d.J, fe) });
+  selC.clear(); selW = new Set([id]); need();
+}
+function dragWireEnd(d, p) {                              // drag one end of a wire (detaches it from its pin)
+  const w = d.w, pt = { x: snap10(p.x), y: snap10(p.y) };
+  if (!d.changed && d.at && Math.hypot(p.x - d.at.x, p.y - d.at.y) < 6) return;
+  d.changed = true;
+  if (d.end === 'to') { w.to = null; w.fe = pt; } else { w.from = null; w.fs = pt; }
+  if (w.jn) rebranchWire(w);
+  for (const g of d.group || []) { g.from = null; g.fs = { ...pt }; if (g.jn) rebranchWire(g); }      // Shift-drag: every loose end stacked here moves along
+}
+function finishWireEnd(d, e) {
+  const w = d.w, p = pos(e);
+  if (!d.changed) { if (d.loose) wdBegin(halfLoose(w, d.end), p); return; }      // a click on a node starts a new trail
+  const t = snapPin(p.x, p.y, d.end === 'to' ? 'in' : 'out'), other = !t && freeEndAt(p.x, p.y);
+  const hit = other && other.w !== w ? other : wires.filter(o => o !== w).map(o => (o.to == null && o.fe && Math.hypot(o.fe.x - p.x, o.fe.y - p.y) < freeR() ? { w: o, end: 'to' } : o.from == null && o.fs && Math.hypot(o.fs.x - p.x, o.fs.y - p.y) < freeR() ? { w: o, end: 'from' } : null)).find(Boolean);
+  if (hit && !t && join(halfLoose(w, d.end), [], halfLoose(hit.w, hit.end))) return;
+  if (d.end === 'to' && t && t.kind === 'in') {
+    wires = wires.filter(o => o === w || !(o.to === t.id && o.pin === t.pin));
+    w.to = t.id; w.pin = t.pin; delete w.fe;
+  } else if (d.end === 'from' && t && t.kind === 'out') {
+    w.from = t.id; w.fp = t.fp || 0; delete w.fs;
+    for (const g of d.group || []) { g.from = t.id; g.fp = t.fp || 0; delete g.fs; if (g.jn) rebranchWire(g); }
+  }
+  if (w.jn) rebranchWire(w);
+  undoS.push(d.snap); if (undoS.length > 150) undoS.shift(); redoS = [];
+  markDirty();
+}
+function drawWireMarks(w, pts, dang, on) {
+  const col = dang ? '#ff5d5d' : on ? C.on : C.off;
+  for (const q of w.dots || []) if (onLine(pts, q)) { ctx.beginPath(); ctx.arc(q.x, q.y, 3.8, 0, 7); ctx.fillStyle = col; ctx.fill(); }
+  if (w.jn && pts.some(q => q.x === w.jn.x && q.y === w.jn.y)) { ctx.beginPath(); ctx.arc(w.jn.x, w.jn.y, 3.8, 0, 7); ctx.fillStyle = col; ctx.fill(); }   // junction dot
+  if (dang) {                                             // ring at the loose end
+    for (const e of [w.to == null ? pts[pts.length - 1] : null, w.from == null ? pts[0] : null]) {
+      if (!e) continue;
+      ctx.beginPath(); ctx.arc(e.x, e.y, 5, 0, 7); ctx.fillStyle = C.bg; ctx.fill(); ctx.strokeStyle = '#ff5d5d'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+}
+/* ---------- routing a new wire node by node ----------
+   Press an output pin (or an input pin) and release in empty space, or simply click the pin: the dashed trail stays
+   and follows the mouse.  Each click on the canvas drops a node; the trail then starts again from that node.
+   Click a matching pin to connect (the finished wire passes through every node), double-click / Enter to leave the
+   end loose (red), Backspace to remove the last node, Esc to cancel.  Nodes become corners of the wire. */
+/* A trail joins two "halves". A half knows its fixed terminal (from / to pin, or a free point) and the line (pts)
+   running from that terminal to the spot where the trail touches it. Only ONE half may carry a signal. */
+const same = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 1;
+const onLine = (pts, q) => pts.some((a, i) => i && segDist(q.x, q.y, pts[i - 1], a) < 1);
+function halfPin(t) {
+  const c = comps.get(t.id);
+  return t.kind === 'out' ? { from: t.id, fp: t.fp || 0, pts: [outPin(c, t.fp || 0)] } : { to: t.id, pin: t.pin, pts: [inPin(c, t.pin)] };
+}
+function halfLoose(w, end) {
+  const pts = wirePts(w).map(q => ({ x: q.x, y: q.y })), dots = [...(w.dots || []), { ...(end === 'to' ? w.fe : w.fs) }];
+  return end === 'to' ? { from: w.from, fp: w.fp, free: w.fs, pts, dots, wire: w } : { to: w.to, pin: w.pin, free: w.fe, pts: pts.reverse(), dots, wire: w };
+}
+function nodeAt(x, y) {                                 // a saved node (dot) on a wire that carries a signal
+  for (let i = wires.length - 1; i >= 0; i--) {
+    const w = wires[i]; if (w.from == null) continue;
+    for (const q of [...(w.dots || []), ...(w.jn ? [w.jn] : [])]) {
+      if (Math.hypot(q.x - x, q.y - y) >= 8) continue;
+      const pts = wirePts(w); if (!pts || !onLine(pts, q)) continue;
+      const k = pts.findIndex((a, j) => j && segDist(q.x, q.y, pts[j - 1], a) < 1);
+      return { from: w.from, fp: w.fp || 0, pts: [...pts.slice(0, k), { ...q }], dots: [{ ...q }] };
+    }
+  }
+  return null;
+}
+function halfAt(p, skip) {                              // whatever can end a trail at this spot
+  const t = snapPin(p.x, p.y, null, wdraw ? (wdraw.start.from != null ? wdraw.start.from : wdraw.start.to) : null); if (t) return halfPin(t);
+  const f = freeEndAt(p.x, p.y); if (f && f.w !== skip) return halfLoose(f.w, f.end);
+  return nodeAt(p.x, p.y);
+}
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => (t.style.display = 'none'), 4000); }
+function toPath(raw) {                                  // any line -> corner list that starts and ends horizontally
+  const p = [raw[0]];
+  for (const q of raw.slice(1)) {
+    const a = p[p.length - 1];
+    if (same(a, q)) continue;
+    if (a.x !== q.x && a.y !== q.y) p.push({ x: q.x, y: a.y });
+    p.push({ x: q.x, y: q.y });
+  }
+  const out = [p[0]]; let horiz = false;                // pretend a vertical piece precedes the first one
+  for (let i = 1; i < p.length; i++) {
+    const h = p[i].y === p[i - 1].y;
+    if (same(p[i], p[i - 1])) continue;
+    if (h === horiz) {
+      const b = out[out.length - 2], a = out[out.length - 1];
+      const straight = b && (h ? (a.x - b.x) * (p[i].x - a.x) > 0 : (a.y - b.y) * (p[i].y - a.y) > 0);
+      if (straight) { out[out.length - 1] = p[i]; continue; }
+      out.push({ ...a });                               // zero-length turn keeps the alternation
+    }
+    out.push(p[i]); horiz = h;
+  }
+  if (!horiz) out.push({ ...out[out.length - 1] });
+  return out.slice(1, -1).map(q => ({ x: q.x, y: q.y }));
+}
+function join(a, nodes, b) {                            // b === { pts:[point] } means: stop there with a loose end
+  const loose = b.from == null && b.to == null && !b.wire;
+  const signals = (a.from != null) + (b.from != null);
+  if (a.wire && a.wire === b.wire) return false;
+  if (!loose && signals !== 1) {
+    toast(signals ? 'Cannot connect: both sides already carry a signal. Only one may.' : 'Cannot connect: neither side carries a signal. One side must come from an output.');
+    return false;
+  }
+  if (b.from != null || (a.from == null && a.to != null && b.to == null)) { [a, b] = [b, a]; nodes = nodes.slice().reverse(); }
+  const A = a.pts[a.pts.length - 1], B = b.pts[b.pts.length - 1], line = a.pts.slice();
+  for (const n of nodes) line.push({ x: n.x, y: line[line.length - 1].y }, { x: n.x, y: n.y });
+  const last = line[line.length - 1];
+  if (!same(last, B) && last.x !== B.x && last.y !== B.y) {
+    if (b.to != null && !b.wire) { const mx = Math.min(snap10((last.x + B.x) / 2), B.x - 10); line.push({ x: mx, y: last.y }, { x: mx, y: B.y }); }
+    else line.push({ x: B.x, y: last.y });
+  }
+  line.push(...b.pts.slice().reverse());
+  pushUndo();
+  const id = nextWid++, w = { id, from: a.from != null ? a.from : null, fp: a.fp || 0, to: b.to != null ? b.to : null, pin: b.pin || 0 };
+  if (w.from == null) w.fs = { ...line[0] };
+  if (w.to == null) w.fe = { ...line[line.length - 1] };
+  const path = toPath(line); if (path.length) w.path = path;
+  const dots = [...(a.dots || []), ...(b.dots || [])]; if (dots.length) w.dots = dots;
+  wires = wires.filter(o => o !== a.wire && o !== b.wire && !(w.to != null && o.to === w.to && o.pin === w.pin));
+  wires.push(w); selC.clear(); selW = new Set([id]); markDirty();
+  return true;
+}
+function wdOrigin() { const l = wdraw.start.pts; return l[l.length - 1]; }
+function nodePath(A, nodes, B) {                         // inner corner points of a wire from A to B that passes through every node
+  const v = []; let cy = A.y;
+  for (const n of nodes) { v.push({ x: n.x, y: cy }, { x: n.x, y: n.y }); cy = n.y; }
+  const lx = nodes.length ? nodes[nodes.length - 1].x : A.x;
+  const xe = Math.min(Math.round((lx + B.x) / 2 / 10) * 10, B.x - 10);
+  v.push({ x: xe, y: cy }, { x: xe, y: B.y });
+  return v;
+}
+function wdBegin(start, p) { wdraw = { start, nodes: [], x: p.x, y: p.y }; need(); }
+function wdStart(d, p) {                                 // the first press/release ended without a pin: keep drawing
+  wdBegin(halfPin(d.src != null ? { kind: 'out', id: d.src, fp: d.sfp } : { kind: 'in', id: d.dst.id, pin: d.dst.pin }), p);
+  const o = wdOrigin();
+  if (Math.hypot(p.x - o.x, p.y - o.y) < 14) return;
+  if (halfAt(p)) wdClick(p); else wdraw.nodes.push({ x: snap10(p.x), y: snap10(p.y) });
+}
+function wdClick(p) {
+  const o = wdOrigin();
+  if (Math.hypot(p.x - o.x, p.y - o.y) < 9) return;
+  const t = halfAt(p, wdraw.start.wire);
+  if (t) { if (join(wdraw.start, wdraw.nodes, t)) wdraw = null; need(); return; }
+  const n = { x: snap10(p.x), y: snap10(p.y) }, L = wdraw.nodes[wdraw.nodes.length - 1];
+  if (L && same(L, n)) return;                           // same spot twice: one node only
+  wdraw.nodes.push(n); need();
+}
+function wdLoose(pt) {                                   // stop here: the end becomes a node you can continue from
+  const d = wdraw, o = wdOrigin(); wdraw = null;
+  const made = (d.nodes.length || Math.hypot(pt.x - o.x, pt.y - o.y) >= 14) && join(d.start, d.nodes, { pts: [pt] });
+  need();
+  return !!made;
+}
+$('bBranch').onclick = () => { branchMode = !branchMode; $('bBranch').classList.toggle('tool-on', branchMode); cv.focus(); };
+
+function dragWireSeg(d, p) {
+  const w = d.w, A = wireA(w), B = wireB(w); if (!A || !B) return;
+  let mo;
+  if (d.fwd) {
+    const base = Math.round((A.x + B.x) / 2 / 10) * 10;
+    mo = Math.max(A.x + 10, Math.min(B.x - 10, Math.round(p.x / 10) * 10)) - base;
+  } else mo = Math.round((p.y - (A.y + B.y) / 2) / 10) * 10;
+  if ((w.mo || 0) === mo) return;
+  if (!d.moved) { pushUndo(); d.moved = true; }
+  if (mo) w.mo = mo; else delete w.mo;
+}
+function hoverCursor(p, over) {
+  let cur = '';
+  if (over && (branchMode || mouse.alt)) { const bw = wireAt(p.x, p.y); if (bw && bw.from != null) cur = 'crosshair'; }     // ready to branch
+  if (!cur && over && !drag && wires.length < 1500 && !bodyAt(p.x, p.y)) {          // hovering any wire: show it can be dragged from that point
+    const hw = wireAt(p.x, p.y), hp = hw && wirePts(hw), hk = hp ? segIndexAt(hp, p.x, p.y, 7 / view.s) : -1;
+    if (hk >= 0) cur = hp[hk].x === hp[hk + 1].x ? 'ew-resize' : 'ns-resize';
+  }
+  if (!cur && over && selW.size && selW.size < 6) {
+    for (const id of selW) {
+      const w = wires.find(x => x.id === id), pts = w && wirePts(w); if (!pts) continue;
+      const k = segIndexAt(pts, p.x, p.y, 7 / view.s);
+      if (k >= 0) { cur = pts[k].x === pts[k + 1].x ? 'ew-resize' : 'ns-resize'; break; }
+    }
+  }
+  if (cv.style.cursor !== cur) cv.style.cursor = cur;
+}
+function drawHandle(pts) {
+  const si = pts.length === 4 ? 1 : 2, a = pts[si], b = pts[si + 1], x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+  ctx.fillStyle = C.sel; ctx.strokeStyle = C.bg; ctx.lineWidth = 1.5; rr(x - 5, y - 5, 10, 10, 2); ctx.fill(); ctx.stroke();
+}
+function wireAt(x, y) {
+  const tol = 6 / view.s;
+  const hit = w => { const pts = wirePts(w); if (!pts) return false; for (let i = 0; i < pts.length - 1; i++) if (segDist(x, y, pts[i], pts[i + 1]) < tol) return true; return false; };
+  if (selW.size && selW.size < 6) for (const id of selW) { const w = wires.find(k => k.id === id); if (w && hit(w)) return w; }   // overlapping wires: keep the selected one
+  for (let k = wires.length - 1; k >= 0; k--) if (hit(wires[k])) return wires[k];
+  return null;
+}
+
+/* ---------- moving a selection ---------- */
+function selBounds() {                                  // frame around 2 or more selected parts
+  if (selC.size < 2) return null;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const id of selC) { const c = comps.get(id); if (!c) continue; const d = dims(c); x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); x1 = Math.max(x1, c.x + d.w); y1 = Math.max(y1, c.y + d.h); }
+  return { x0: x0 - 16, y0: y0 - 22, x1: x1 + 16, y1: y1 + 16 };
+}
+const copyPt = q => q && { x: q.x, y: q.y };
+function startMove(p, clicked, shift) {                 // wires whose connected ends are all selected travel with the parts
+  const inside = w => (w.from != null || w.to != null) && (w.from == null || selC.has(w.from)) && (w.to == null || selC.has(w.to));
+  return { mode: 'move', sx: p.x, sy: p.y, moved: false, clicked, shift,
+    orig: new Map([...selC].map(id => [id, copyPt(comps.get(id))])),
+    paths: new Map(wires.filter(inside).map(w => [w, { path: w.path && w.path.map(copyPt), fs: copyPt(w.fs), fe: copyPt(w.fe), jn: copyPt(w.jn), dots: w.dots && w.dots.map(copyPt) }])) };
+}
+function applyMove(d, dx, dy) {
+  const m = q => ({ x: q.x + dx, y: q.y + dy });
+  for (const [id, o] of d.orig) { const c = comps.get(id); c.x = o.x + dx; c.y = o.y + dy; }
+  for (const [w, o] of d.paths) { if (o.dots) w.dots = o.dots.map(m); if (o.path) w.path = o.path.map(m); for (const k of ['fs', 'fe', 'jn']) if (o[k]) w[k] = m(o[k]); }
+}
+function nudge(dx, dy) { if (!selC.size) return; pushUndo(); applyMove(startMove({ x: 0, y: 0 }), dx, dy); markDirty(); }
+const selectAll = () => { selC = new Set(comps.keys()); selW.clear(); need(); };
+
+/* ---------- mouse ---------- */
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('mousedown', e => {
+  cv.focus();
+  const p = pos(e);
+  if (e.button === 0 && e.detail >= 3 && (wdraw || tri)) {         // triple-click: throw the trail away
+    if (tri && tri.made) restore(undoS.pop());                     // take back the node the double-click just made
+    wdraw = null; tri = null; cv.style.cursor = ''; need(); return;
+  }
+  if (e.detail < 2) tri = null;
+  if (e.button === 1 || e.button === 2 || (e.button === 0 && spaceDown)) {
+    drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, ox: view.ox, oy: view.oy }; return;
+  }
+  if (e.button !== 0) return;
+  if (wdraw) { wdClick(p); return; }                                // routing a new wire: this click drops a node (or connects)
+  const pin = pinAt(p.x, p.y);
+  if (pin) {
+    if (pin.kind === 'out') drag = { mode: 'wire', src: pin.id, sfp: pin.fp, dst: null, x: p.x, y: p.y };
+    else {
+      const ex = wires.find(w => w.to === pin.id && w.pin === pin.pin && w.from != null);
+      if (ex) drag = { mode: 'wireend', w: ex, end: 'to', snap: snapshot(), changed: false };     // pick up the end of a connected wire
+      else drag = { mode: 'wire', src: null, dst: { id: pin.id, pin: pin.pin }, x: p.x, y: p.y };
+    }
+    need(); return;
+  }
+  const box = selBounds();                                          // drag anywhere inside a multi-selection to move it all
+  if (box && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !branchMode && p.x >= box.x0 && p.x <= box.x1 && p.y >= box.y0 && p.y <= box.y1) {
+    drag = startMove(p, null, false); return;
+  }
+  const fe = freeEndAt(p.x, p.y);                                   // the loose (red) end of an unconnected wire
+  if (fe) {
+    const A = fe.end === 'from' ? fe.w.fs : null;           // Shift: grab every loose end that sits on this same spot (e.g. all wires of a deleted input)
+    const group = e.shiftKey && A ? wires.filter(o => o !== fe.w && o.from == null && o.fs && same(o.fs, A)) : null;
+    selC.clear(); selW = new Set([fe.w.id, ...(group || []).map(o => o.id)]);
+    drag = { mode: 'wireend', w: fe.w, end: fe.end, loose: true, at: p, snap: snapshot(), changed: false, group: group && group.length ? group : null };
+    need(); return;
+  }
+  const nd = !branchMode && !e.altKey && !e.ctrlKey && !e.metaKey && nodeAt(p.x, p.y);
+  if (nd) { wdBegin(nd, p); return; }
+  const c = bodyAt(p.x, p.y);
+  if (c) {
+    if (e.shiftKey) { selC.has(c.id) ? selC.delete(c.id) : selC.add(c.id); }
+    else if (!selC.has(c.id)) { selC = new Set([c.id]); selW.clear(); }
+    drag = startMove(p, c.id, e.shiftKey);
+    need(); return;
+  }
+  const w = wireAt(p.x, p.y);
+  if (w) {
+    if (!e.shiftKey) { selC.clear(); selW.clear(); }
+    selW.add(w.id);
+    if ((branchMode || e.altKey || e.ctrlKey || e.metaKey) && w.from != null) {          // start a branch from this point of the wire
+      const pts0 = wirePts(w), k0 = segIndexAt(pts0, p.x, p.y, 8 / view.s);
+      if (k0 >= 0) { drag = { mode: 'branch', src: w.from, sfp: w.fp || 0, pts: pts0, k: k0, J: branchPoint(pts0, k0, p), x: p.x, y: p.y }; need(); return; }
+    }
+    const pts = wirePts(w), fwd = pts.length === 4, si = fwd ? 1 : 2;     // the middle segment is the draggable one
+    const k = segIndexAt(pts, p.x, p.y, 7 / view.s);
+    if (!e.shiftKey && k >= 0) {
+      if (!hasPath(w) && k === si) drag = { mode: 'wireseg', w, fwd, moved: false };                    // original middle-segment drag
+      else drag = { mode: 'wirepath', w, k, changed: false, hadPath: !!hasPath(w), snap: snapshot(), pts0: JSON.stringify(pts),
+                    base: (hasPath(w) ? w.path : pts.slice(1, -1)).map(q => ({ x: q.x, y: q.y })) };   // any other segment
+    }
+    need(); return;
+  }
+  if (!e.shiftKey) { selC.clear(); selW.clear(); }
+  drag = { mode: 'box', x0: p.x, y0: p.y, x1: p.x, y1: p.y, base: new Set(selC) };
+  need();
+});
+addEventListener('mousemove', e => {
+  const p = pos(e);
+  mouse.wx = p.x; mouse.wy = p.y;
+  const r = cv.getBoundingClientRect();
+  mouse.over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  mouse.alt = e.altKey || e.ctrlKey || e.metaKey;
+  edgeKick(e);
+  if (!drag && wdraw) { wdraw.x = p.x; wdraw.y = p.y; if (cv.style.cursor !== 'crosshair') cv.style.cursor = 'crosshair'; need(); return; }
+  if (!drag) { hoverCursor(p, mouse.over); return; }
+  if (drag.mode === 'wireseg') { dragWireSeg(drag, p); need(); return; }
+  if (drag.mode === 'wirepath') { dragWirePath(drag, p); need(); return; }
+  if (drag.mode === 'wireend') { dragWireEnd(drag, p); need(); return; }
+  if (drag.mode === 'pan') { view.ox = drag.ox + e.clientX - drag.sx; view.oy = drag.oy + e.clientY - drag.sy; }
+  else if (drag.mode === 'move') {
+    const dx = snap(p.x - drag.sx), dy = snap(p.y - drag.sy);
+    if (!drag.moved && (dx || dy)) { pushUndo(); drag.moved = true; }
+    if (drag.moved) {
+      applyMove(drag, dx, dy);
+    }
+  } else if (drag.mode === 'wire' || drag.mode === 'branch') { drag.x = p.x; drag.y = p.y; }
+  else if (drag.mode === 'box') {
+    drag.x1 = p.x; drag.y1 = p.y;
+    const xa = Math.min(drag.x0, p.x), xb = Math.max(drag.x0, p.x), ya = Math.min(drag.y0, p.y), yb = Math.max(drag.y0, p.y);
+    selC = new Set(drag.base);
+    for (const c of comps.values()) { const d = dims(c); if (c.x < xb && c.x + d.w > xa && c.y < yb && c.y + d.h > ya) selC.add(c.id); }
+  }
+  need();
+});
+addEventListener('mouseup', e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.mode === 'move' && !d.moved && !d.shift) {
+    const c = comps.get(d.clicked);
+    if (c && c.type === 'INPUT') { c.state = c.state ? 0 : 1; vals.set(c.id, c.state); sendSet({ [c.id]: c.state }); }
+    else if (c && c.type === 'CLOCK') { c.run = !c.run; syncClocks(); clkKey = ''; need(); }
+    else if (d.clicked == null) { selC.clear(); selW.clear(); }
+  } else if (d.mode === 'wire') {
+    const p = pos(e), t = snapPin(p.x, p.y, d.src != null ? 'in' : 'out');
+    let done = false;
+    if (t) {
+      if (d.src != null && t.kind === 'in') { pushUndo(); connect(d.src, d.sfp || 0, t.id, t.pin); markDirty(); done = true; }
+      else if (d.dst && t.kind === 'out') { pushUndo(); connect(t.id, t.fp || 0, d.dst.id, d.dst.pin); markDirty(); done = true; }
+    }
+    if (!done) wdStart(d, p);                            // not on a pin: keep the trail going from here (nodes)
+  } else if (d.mode === 'branch') finishBranch(d, e);
+  else if (d.mode === 'wireend') finishWireEnd(d, e);
+  else if (d.mode === 'move' && d.moved) markDirty();
+  else if (d.mode === 'wirepath') finishWirePath(d);
+  need();
+});
+/* ---------- scrolling and zooming ----------
+   Plain wheel / two-finger touchpad swipe = scroll the canvas (Shift = sideways).  Zoom = Ctrl + wheel, touchpad pinch
+   (browsers send a pinch as Ctrl + wheel; Safari sends gesture events) or the controls in the top bar. */
+const ZOOMS = [10, 25, 50, 75, 100, 125, 150, 200, 300, 400];
+function zoomAt(px, py, ns) {                              // zoom, keeping the point under (px, py) fixed
+  ns = Math.min(4, Math.max(.04, ns));
+  const p = toWorld(px, py); view.ox = px - p.x * ns; view.oy = py - p.y * ns; view.s = ns; need();
+}
+const zoomCenter = ns => zoomAt(cv.clientWidth / 2, cv.clientHeight / 2, ns);
+function zoomStep(dir) {
+  const cur = view.s * 100;
+  const t = dir > 0 ? (ZOOMS.find(z => z > cur + .5) || 400) : ([...ZOOMS].reverse().find(z => z < cur - .5) || 10);
+  zoomCenter(t / 100);
+}
+function updateZoomUI() {
+  const sel = $('zoomSel'), pct = Math.round(view.s * 100);
+  if (ZOOMS.includes(pct)) sel.value = String(pct);
+  else { const o = $('zCur'); o.textContent = pct + '%'; sel.value = 'c'; }
+}
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 600 : 1;
+  let dx = e.deltaX * k, dy = e.deltaY * k;
+  if (e.ctrlKey || e.metaKey) { zoomAt(px, py, view.s * Math.exp(-dy * (Math.abs(dy) < 40 ? .01 : .0015))); return; }   // pinch = small steps, wheel notch = big steps
+  if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+  view.ox -= dx; view.oy -= dy; need();
+}, { passive: false });
+let gestureStart = 1;                                      // Safari touchpad pinch
+cv.addEventListener('gesturestart', e => { e.preventDefault(); gestureStart = view.s; });
+cv.addEventListener('gesturechange', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, gestureStart * e.scale); });
+cv.addEventListener('gestureend', e => e.preventDefault());
+$('zIn').onclick = () => { zoomStep(1); cv.focus(); };
+$('zOut').onclick = () => { zoomStep(-1); cv.focus(); };
+$('zoomSel').onchange = e => { if (e.target.value !== 'c') zoomCenter(+e.target.value / 100); cv.focus(); };
+
+/* ---------- the canvas grows: dragging a part (or a wire) to an edge scrolls on, and the slide bars extend with it ---------- */
+const edge = { cx: 0, cy: 0, raf: 0 };
+const edgeActive = () => !!wdraw || (drag && ((drag.mode === 'move' && drag.moved) || drag.mode === 'wire' || drag.mode === 'branch' || drag.mode === 'box'));
+function edgeKick(e) { edge.cx = e.clientX; edge.cy = e.clientY; if (!edge.raf && edgeActive()) edge.raf = requestAnimationFrame(edgeLoop); }
+function edgeLoop() {
+  edge.raf = 0;
+  if (!edgeActive()) return;
+  const r = cv.getBoundingClientRect(), Z = 40, V = 18;
+  const f = (c, lo, hi) => c < lo + Z ? Math.min(V, (lo + Z - c) / Z * V) : c > hi - Z ? -Math.min(V, (c - (hi - Z)) / Z * V) : 0;
+  const dx = f(edge.cx, r.left, r.right), dy = f(edge.cy, r.top, r.bottom);
+  if (!dx && !dy) return;
+  view.ox += dx; view.oy += dy; need();
+  window.dispatchEvent(new MouseEvent('mousemove', { clientX: edge.cx, clientY: edge.cy }));   // lets the dragged part follow the scrolled view
+}
+cv.addEventListener('dblclick', e => {
+  if (wdraw) { const p0 = pos(e); tri = { made: wdLoose(wdraw.nodes.pop() || { x: snap10(p0.x), y: snap10(p0.y) }) }; return; }   // finish the wire here, end left loose
+  const p = pos(e), c = bodyAt(p.x, p.y);
+  if (!c) { const w = wireAt(p.x, p.y); if (w && (w.mo || w.path)) { pushUndo(); delete w.mo; delete w.path; need(); } return; }   // double-click a wire: reset its shape
+  renameComp(c);
+});
+
+/* ---------- clocks ---------- */
+function tickClock(c, force) {
+  if (!c) return;
+  if (!force && pendingSets > 2) return;            // server is behind: skip a tick instead of piling up requests
+  c.state = c.state ? 0 : 1; vals.set(c.id, c.state);
+  pendingSets++; sendSet({ [c.id]: c.state });
+  enqueue(async () => { pendingSets--; });
+  need();
+}
+function syncClocks() {                              // start/stop timers so they match the CLOCK components
+  for (const [id, t] of clockTimers) {
+    const c = comps.get(id);
+    if (!c || c.type !== 'CLOCK' || !c.run || t.hz !== c.hz) { clearInterval(t.h); clockTimers.delete(id); }
+  }
+  for (const c of comps.values()) {
+    if (c.type === 'CLOCK' && c.run && !clockTimers.has(c.id)) {
+      const id = c.id;
+      clockTimers.set(id, { hz: c.hz, h: setInterval(() => tickClock(comps.get(id)), 500 / c.hz) });   // half period per toggle
+    }
+  }
+}
+const selClocks = () => [...selC].map(id => comps.get(id)).filter(c => c && c.type === 'CLOCK');
+function updateClockUI() {
+  const sc = selClocks(), key = sc.map(c => c.id + ':' + c.hz + ':' + c.run).join('|');
+  if (key === clkKey) return; clkKey = key;
+  $('clockCtl').style.display = sc.length ? 'inline-flex' : 'none';
+  if (sc.length) { $('clkHz').value = String(sc[0].hz); $('clkRun').textContent = sc[0].run ? 'Pause' : 'Run'; }
+}
+$('clkHz').onchange = e => { const hz = parseFloat(e.target.value); selClocks().forEach(c => (c.hz = hz)); syncClocks(); clkKey = ''; need(); };
+$('clkRun').onclick = () => { const sc = selClocks(); if (!sc.length) return; const run = !sc[0].run; sc.forEach(c => (c.run = run)); syncClocks(); clkKey = ''; need(); };
+$('clkStep').onclick = () => selClocks().forEach(c => tickClock(c, true));
+
+/* ---------- editing commands ---------- */
+function deleteSel() {
+  if (!selC.size && !selW.size) return;
+  pushUndo();
+  const keeps = id => { const c = comps.get(id); return !!c && (c.type === 'INPUT' || c.type === 'OUTPUT' || c.type === 'CLOCK'); };
+  const kept = []; let loose = 0;
+  for (const w of wires) {
+    if (selW.has(w.id)) continue;                                   // the wire itself was selected: delete it
+    const gf = w.from != null && selC.has(w.from), gt = w.to != null && selC.has(w.to);
+    if (!gf && !gt) { kept.push(w); continue; }
+    if ((gf && !keeps(w.from)) || (gt && !keeps(w.to))) continue;   // a gate / block was deleted: its wires go with it (as before)
+    if (gf) { w.fs = { ...outPin(comps.get(w.from), w.fp || 0) }; w.from = null; loose++; }   // input / clock deleted: the wire keeps its shape,
+    if (gt) { w.fe = { ...inPin(comps.get(w.to), w.pin) }; w.to = null; loose++; }            // the end that lost its box becomes a loose (red) end
+    kept.push(w);
+  }
+  wires = kept;
+  for (const id of selC) comps.delete(id);
+  selC.clear(); selW.clear(); markDirty();
+  if (loose) toast('Loose wire ends kept (red). Drag an end onto any input / output box or pin to reconnect, click it to extend it with a new wire' + (loose > 1 ? ', Shift-drag to move all ends stacked on one spot.' : '.'));
+}
+function changeInputs(delta) {
+  const t = [...selC].map(id => comps.get(id)).filter(c => c && VARIABLE.has(c.type));
+  if (!t.length) return;
+  pushUndo();
+  for (const c of t) {
+    const n = Math.max(2, Math.min(16, c.n + delta));
+    if (n < c.n) wires = wires.filter(w => !(w.to === c.id && w.pin >= n));
+    c.n = n;
+  }
+  markDirty();
+}
+/* ---------- inputs menu for multi-input gates ---------- */
+const MAX_INPUTS = 16;
+for (let n = 2; n <= MAX_INPUTS; n++) { const o = document.createElement('option'); o.value = n; o.textContent = n + ' inputs'; $('gateN').appendChild(o); }
+const selGates = () => [...selC].map(id => comps.get(id)).filter(c => c && VARIABLE.has(c.type));
+let gateKey = '';
+function updateGateUI() {
+  const sg = selGates(), key = sg.map(c => c.id + ':' + c.n + ':' + c.type).join('|');
+  if (key === gateKey) return; gateKey = key;
+  $('gateCtl').style.display = sg.length ? 'inline-flex' : 'none';
+  if (!sg.length) return;
+  const types = new Set(sg.map(c => c.type)), counts = new Set(sg.map(c => c.n));
+  $('gateLbl').textContent = types.size === 1 ? sg[0].type + ' inputs' : 'Inputs';
+  $('gateN').value = counts.size === 1 ? String(sg[0].n) : '';        // blank when the selected gates differ
+}
+function setGateInputs(n) {
+  const t = selGates().filter(c => c.n !== n);
+  if (!t.length) return;
+  pushUndo();
+  for (const c of t) {
+    if (n < c.n) wires = wires.filter(w => !(w.to === c.id && w.pin >= n));   // drop wires on pins that disappear
+    c.n = n;
+  }
+  markDirty();
+}
+$('gateN').onchange = e => { const n = parseInt(e.target.value, 10); if (n >= 2) setGateInputs(n); };
+
+function serializeSel() {
+  if (!selC.size) return null;
+  const cs = [...selC].map(id => comps.get(id)).filter(Boolean);
+  const ws = wires.filter(w => selC.has(w.from) && selC.has(w.to));
+  return JSON.stringify({ logicLab: 1, comps: cs, wires: ws });
+}
+function pasteText(t) {
+  let d; try { d = JSON.parse(t); } catch { return false; }
+  if (!d || !d.logicLab || !d.comps || !d.comps.length) return false;
+  pushUndo();
+  const minx = Math.min(...d.comps.map(c => c.x)), miny = Math.min(...d.comps.map(c => c.y));
+  const ox = mouse.over ? snap(mouse.wx) - minx : 40, oy = mouse.over ? snap(mouse.wy) - miny : 40;
+  const map = new Map(); selC = new Set(); selW.clear();
+  for (const c of d.comps) { const n = { ...c, id: nextId++, x: c.x + ox, y: c.y + oy };
+    if (n.label && nameTaken(n.label)) n.label = ['INPUT', 'OUTPUT', 'CLOCK', 'CHIP'].includes(n.type) ? autoLabel(n.type, n.chip) : undefined;
+    map.set(c.id, n.id); comps.set(n.id, n); selC.add(n.id); }
+  for (const w of d.wires) wires.push({ id: nextWid++, from: map.get(w.from), fp: w.fp || 0, to: map.get(w.to), pin: w.pin, mo: w.mo, path: w.path ? w.path.map(q => ({ x: q.x + ox, y: q.y + oy })) : undefined });
+  markDirty(); return true;
+}
+addEventListener('copy', e => { const t = serializeSel(); if (t && e.target === document.body || t && e.target === cv) { e.clipboardData.setData('text/plain', t); e.preventDefault(); } });
+addEventListener('cut', e => { const t = serializeSel(); if (t) { e.clipboardData.setData('text/plain', t); e.preventDefault(); deleteSel(); } });
+addEventListener('paste', e => { if (pasteText(e.clipboardData.getData('text/plain'))) e.preventDefault(); });
+
+function fit() {
+  if (!comps.size) { view = { s: 1, ox: 80, oy: 80 }; need(); return; }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const c of comps.values()) { const d = dims(c); x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); x1 = Math.max(x1, c.x + d.w); y1 = Math.max(y1, c.y + d.h); }
+  const r = cv.getBoundingClientRect(), m = 60;
+  const s = Math.min(1.5, Math.max(.04, Math.min((r.width - 2 * m) / (x1 - x0), (r.height - 2 * m) / (y1 - y0))));
+  view = { s, ox: m - x0 * s + (r.width - 2 * m - (x1 - x0) * s) / 2, oy: m - y0 * s + (r.height - 2 * m - (y1 - y0) * s) / 2 };
+  need();
+}
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return;
+  const ctl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (wdraw && !ctl) {                                              // keys while a wire is being routed
+    if (k === 'escape') { wdraw = null; cv.style.cursor = ''; need(); return; }
+    if (k === 'backspace') { e.preventDefault(); if (wdraw.nodes.length) wdraw.nodes.pop(); else wdraw = null; need(); return; }
+    if (k === 'enter') { e.preventDefault(); wdLoose({ x: snap10(mouse.wx), y: snap10(mouse.wy) }); return; }
+  }
+  if (e.code === 'Space') { spaceDown = true; if (e.target === cv || e.target === document.body) e.preventDefault(); }
+  else if (ctl && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (ctl && k === 'y') { e.preventDefault(); redo(); }
+  else if (ctl && k === 'a') { e.preventDefault(); selectAll(); }
+  else if (!ctl && k.startsWith('arrow') && selC.size) { e.preventDefault(); const n = e.shiftKey ? 100 : GRID; nudge(k === 'arrowleft' ? -n : k === 'arrowright' ? n : 0, k === 'arrowup' ? -n : k === 'arrowdown' ? n : 0); }
+  else if (!ctl && (k === 'delete' || k === 'backspace')) { e.preventDefault(); deleteSel(); }
+  else if (!ctl && (k === '+' || k === '=')) changeInputs(1);
+  else if (!ctl && (k === '-' || k === '_')) changeInputs(-1);
+  else if (!ctl && k === 'f') fit();
+  else if (k === 'f2') { e.preventDefault(); renameSel(); }
+  else if (k === 'escape') { if (drag && (drag.mode === 'wire' || drag.mode === 'branch')) { drag = null; need(); return; } selC.clear(); selW.clear(); $('modal').classList.remove('open'); need(); }
+});
+addEventListener('keyup', e => { if (e.code === 'Space') spaceDown = false; });
+
+/* ---------- drawing ---------- */
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+
+/* Standard (ANSI/IEEE) gate symbols. Pins stay on the box edges: inputs at x, output at x + w. */
+function drawGate(c, d, v, sel) {
+  const t = c.type, inv = INV.has(t), x = c.x, y = c.y, h = d.h, cy = y + h / 2;
+  const bw = inv ? d.w - 10 : d.w;                 // body width (the bubble takes the last 10)
+  const orFam = t === 'OR' || t === 'NOR' || t === 'XOR' || t === 'XNOR';
+  const xor = t === 'XOR' || t === 'XNOR';
+  const gap = xor ? 7 : 0;                         // XOR: main body is shifted right of the extra arc
+  const xs = x + gap, W = bw - gap;
+  const dep = bw * 0.125;                          // depth of the concave back curve
+  const backX = (yy, x0) => x0 + dep * (1 - Math.pow((yy - cy) / (h / 2), 2));
+  ctx.beginPath();
+  if (t === 'AND' || t === 'NAND') {
+    ctx.moveTo(x, y); ctx.lineTo(x + bw / 2, y);
+    ctx.ellipse(x + bw / 2, cy, bw / 2, h / 2, 0, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(x, y + h); ctx.closePath();
+  } else if (orFam) {
+    ctx.moveTo(xs, y);
+    ctx.quadraticCurveTo(xs + W * 0.65, y, x + bw, cy);
+    ctx.quadraticCurveTo(xs + W * 0.65, y + h, xs, y + h);
+    ctx.quadraticCurveTo(xs + dep * 2, cy, xs, y);
+    ctx.closePath();
+  } else {                                         // NOT: triangle
+    ctx.moveTo(x, y + 4); ctx.lineTo(x + bw, cy); ctx.lineTo(x, y + h - 4); ctx.closePath();
+  }
+  ctx.fillStyle = C.panel; ctx.fill();
+  ctx.strokeStyle = sel ? C.sel : (v ? C.on : C.edge); ctx.lineWidth = sel ? 3 : 2.2; ctx.stroke();
+  if (xor) {                                       // extra back arc
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + dep * 2, cy, x, y + h); ctx.stroke();
+  }
+  if (orFam) {                                     // short leads from each pin to the curved back
+    ctx.lineWidth = 2; ctx.strokeStyle = C.edge; ctx.beginPath();
+    for (let i = 0; i < c.n; i++) { const p = inPin(c, i); ctx.moveTo(p.x, p.y); ctx.lineTo(backX(p.y, x), p.y); }
+    ctx.stroke();
+  }
+  if (inv) {                                       // inversion bubble
+    ctx.beginPath(); ctx.arc(x + d.w - 5, cy, 5, 0, 7); ctx.fillStyle = C.bg; ctx.fill();
+    ctx.strokeStyle = sel ? C.sel : (v ? C.on : C.edge); ctx.lineWidth = 2.2; ctx.stroke();
+  }
+}
+/* Pre-designed block: only a titled box with named pins - the gates inside are hidden. */
+function drawChip(c, d, sel) {
+  const def = chipOf(c);
+  rr(c.x, c.y, d.w, d.h, 8); ctx.fillStyle = '#1b2a33'; ctx.fill();
+  ctx.strokeStyle = sel ? C.sel : '#2fa396'; ctx.lineWidth = sel ? 3 : 2.2; ctx.stroke();
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#7fe0d3'; ctx.font = 'bold 11px "Segoe UI", sans-serif';
+  ctx.fillText(def.title, c.x + d.w / 2, c.y + 11);
+  ctx.font = '10.5px ui-monospace, Consolas, monospace'; ctx.fillStyle = C.text;
+  ctx.textAlign = 'left';  def.inputs.forEach((nm, i) => { const p = inPin(c, i); ctx.fillText(nm, p.x + 8, p.y); });
+  ctx.textAlign = 'right'; def.outputs.forEach((nm, k) => { const p = outPin(c, k); ctx.fillText(nm, p.x - 8, p.y); });
+}
+function draw() {
+  needsDraw = false; updateClockUI(); updateGateUI();
+  const W = cv.width, H = cv.height, dpr = devicePixelRatio || 1, s = view.s;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * view.ox, dpr * view.oy);
+  const vx0 = -view.ox / s, vy0 = -view.oy / s, vx1 = vx0 + W / dpr / s, vy1 = vy0 + H / dpr / s;
+  if (s > .35) {
+    ctx.fillStyle = C.grid;
+    for (let x = Math.floor(vx0 / GRID) * GRID; x < vx1; x += GRID)
+      for (let y = Math.floor(vy0 / GRID) * GRID; y < vy1; y += GRID) ctx.fillRect(x - .75, y - .75, 1.5, 1.5);
+  }
+  // wires
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const w of wires) {
+    const pts = wirePts(w); if (!pts) continue;
+    let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9;
+    for (const p of pts) { ax = Math.min(ax, p.x); ay = Math.min(ay, p.y); bx = Math.max(bx, p.x); by = Math.max(by, p.y); }
+    if (bx < vx0 || ax > vx1 || by < vy0 || ay > vy1) continue;
+    const sel = selW.has(w.id), dang = isDangling(w), sc0 = w.from != null ? comps.get(w.from) : null, on = !dang && !!sc0 && vals.get(outKey(sc0, w.fp || 0)) === 1;
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    if (sel) { ctx.strokeStyle = C.sel; ctx.lineWidth = 6; ctx.globalAlpha = .35; ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.strokeStyle = dang ? '#ff5d5d' : on ? C.on : C.off; ctx.lineWidth = (on || dang) ? 2.4 : 2; ctx.stroke();
+    if (sel) drawHandles(w, pts);
+    drawWireMarks(w, pts, dang, on);
+  }
+  // components
+  const lod = s < .3;
+  for (const c of comps.values()) {
+    const d = dims(c);
+    if (c.x + d.w < vx0 || c.x > vx1 || c.y + d.h < vy0 || c.y > vy1) continue;
+    const v = vals.get(c.id) === 1, sel = selC.has(c.id);
+    ctx.lineWidth = sel ? 3 : 2; ctx.strokeStyle = sel ? C.sel : C.edge;
+    if (lod) { ctx.fillStyle = v ? C.on : C.panel; ctx.fillRect(c.x, c.y, d.w, d.h); ctx.strokeRect(c.x, c.y, d.w, d.h); continue; }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (c.type === 'INPUT') {
+      rr(c.x, c.y, d.w, d.h, 8); ctx.fillStyle = v ? '#1c5c47' : C.panel; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = v ? C.on : C.dim; ctx.font = 'bold 16px ui-monospace, Consolas, monospace'; ctx.fillText(v ? '1' : '0', c.x + d.w / 2, c.y + d.h / 2 + 1);
+    } else if (c.type === 'CLOCK') {
+      rr(c.x, c.y, d.w, d.h, 8); ctx.fillStyle = v ? '#1c4a66' : C.panel; ctx.fill();
+      ctx.strokeStyle = sel ? C.sel : (c.run ? '#5fa8e6' : C.edge); ctx.stroke();
+      ctx.beginPath(); const x0 = c.x + 7, hi = c.y + 9, lo = c.y + 23;       // square-wave symbol
+      ctx.moveTo(x0, lo); ctx.lineTo(x0 + 7, lo); ctx.lineTo(x0 + 7, hi); ctx.lineTo(x0 + 18, hi); ctx.lineTo(x0 + 18, lo); ctx.lineTo(x0 + 25, lo); ctx.lineTo(x0 + 25, hi); ctx.lineTo(x0 + 32, hi);
+      ctx.globalAlpha = c.run ? 1 : .45; ctx.strokeStyle = v ? '#8ec5ff' : C.dim; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+    } else if (c.type === 'OUTPUT') {
+      ctx.beginPath(); ctx.arc(c.x + 20, c.y + 20, 16, 0, 7); ctx.fillStyle = v ? C.led : C.panel; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = v ? '#3b2d00' : C.dim; ctx.font = 'bold 16px ui-monospace, Consolas, monospace'; ctx.fillText(v ? '1' : '0', c.x + 20, c.y + 21);
+    } else if (chipOf(c)) {
+      drawChip(c, d, sel);
+    } else {
+      drawGate(c, d, v, sel);
+    }
+    if (c.label && s > .5) { ctx.fillStyle = C.dim; ctx.font = '12px "Segoe UI", sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.fillText(c.type === 'CLOCK' ? c.label + ' ' + c.hz + ' Hz' + (c.run ? '' : ' (paused)') : c.label, c.x + d.w / 2, c.y - 5); }
+    ctx.fillStyle = C.edge;
+    for (let i = 0; i < c.n; i++) { const p = inPin(c, i); ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, 7); ctx.fill(); }
+    for (let k = 0; k < nOut(c); k++) {
+      const o = outPin(c, k), ov = chipOf(c) ? vals.get(outKey(c, k)) === 1 : v;
+      ctx.beginPath(); ctx.arc(o.x, o.y, 3.5, 0, 7); ctx.fillStyle = ov ? C.on : C.edge; ctx.fill();
+    }
+  }
+  {                                                                 // several loose ends on one spot: show how many
+    const st = new Map();
+    for (const w of wires) if (w.from == null && w.fs) { const k = w.fs.x + ',' + w.fs.y, e = st.get(k); e ? e.n++ : st.set(k, { n: 1, p: w.fs }); }
+    for (const e of st.values()) if (e.n > 1) {
+      ctx.font = 'bold 11px "Segoe UI", sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ff5d5d';
+      ctx.fillText('\u00d7' + e.n, e.p.x - 9, e.p.y - 8); ctx.textAlign = 'left';
+    }
+  }
+  // wire being drawn
+  if (drag && drag.mode === 'wire') {
+    let a, b;
+    if (drag.src != null) { const k = comps.get(drag.src); a = outPin(k, drag.sfp || 0); b = { x: drag.x, y: drag.y }; }
+    else { const k = comps.get(drag.dst.id); b = inPin(k, drag.dst.pin); a = { x: drag.x, y: drag.y }; }
+    const pts = route(a, b);
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const p of pts.slice(1)) ctx.lineTo(p.x, p.y);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = C.sel; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (drag && drag.mode === 'branch') {
+    const A = outPin(comps.get(drag.src), drag.sfp || 0), B = { x: drag.x, y: drag.y };
+    const pts = derivePath(A, B, buildBranch(drag.pts, drag.k, drag.J, B));
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const q of pts.slice(1)) ctx.lineTo(q.x, q.y);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = C.sel; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(drag.J.x, drag.J.y, 4, 0, 7); ctx.fillStyle = C.sel; ctx.fill();
+  }
+  const fr = selBounds();
+  if (fr) { ctx.setLineDash([7, 5]); ctx.strokeStyle = C.sel; ctx.lineWidth = 1.2 / s; ctx.strokeRect(fr.x0, fr.y0, fr.x1 - fr.x0, fr.y1 - fr.y0); ctx.setLineDash([]); }
+  if (drag && drag.mode === 'box') {
+    ctx.fillStyle = '#6cb6ff22'; ctx.strokeStyle = C.sel; ctx.lineWidth = 1 / s;
+    const x = Math.min(drag.x0, drag.x1), y = Math.min(drag.y0, drag.y1), w = Math.abs(drag.x1 - drag.x0), h = Math.abs(drag.y1 - drag.y0);
+    ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+  }
+  if (wdraw) {                                                      // the dashed trail of a wire that is being routed
+    const st = wdraw.start, id0 = st.from != null ? st.from : st.to;
+    if ((id0 != null && !comps.has(id0)) || (st.wire && !wires.includes(st.wire))) wdraw = null;
+    else {
+      const pts = [wdOrigin()];
+      for (const n of [...wdraw.nodes, { x: snap10(wdraw.x), y: snap10(wdraw.y) }]) pts.push({ x: n.x, y: pts[pts.length - 1].y }, n);
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const q of pts.slice(1)) ctx.lineTo(q.x, q.y);
+      ctx.setLineDash([6, 5]); ctx.strokeStyle = C.sel; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+      for (const n of wdraw.nodes) { ctx.beginPath(); ctx.arc(n.x, n.y, 4.5, 0, 7); ctx.fillStyle = C.sel; ctx.fill(); ctx.strokeStyle = C.bg; ctx.lineWidth = 1.5; ctx.stroke(); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = C.dim; ctx.font = '12px "Segoe UI", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText('Click to drop a node  ·  click a pin to connect  ·  double-click / Enter: leave the end loose  ·  Backspace: remove last node  ·  Esc: cancel', 12, cv.clientHeight - 20);
+    }
+  }
+  {                                                                 // highlight what a dragged / routed wire end would connect to
+    let kind = null;
+    if (drag && drag.mode === 'wireend' && drag.changed) kind = drag.end === 'to' ? 'in' : 'out';
+    else if (drag && drag.mode === 'wire') kind = drag.src != null ? 'in' : 'out';
+    else if (wdraw) kind = 'any';
+    if (kind && mouse.over) {
+      const own = wdraw ? (wdraw.start.from != null ? wdraw.start.from : wdraw.start.to) : null;
+      let t = snapPin(mouse.wx, mouse.wy, kind === 'any' ? null : kind, own), q = null;
+      if (t && kind !== 'any' && t.kind !== kind) t = null;
+      if (t) { const c = comps.get(t.id); q = t.kind === 'out' ? outPin(c, t.fp || 0) : inPin(c, t.pin); }
+      else { const f = freeEndAt(mouse.wx, mouse.wy); if (f && (!drag || f.w !== drag.w)) q = f.end === 'to' ? f.w.fe : f.w.fs; }
+      if (q) { ctx.beginPath(); ctx.arc(q.x, q.y, 8, 0, 7); ctx.strokeStyle = C.on; ctx.lineWidth = 2.5; ctx.stroke(); }
+    }
+  }
+  updateZoomUI(); updateScrollbars();
+}
+
+/* ---------- slide bars: move the canvas left / right and up / down ---------- */
+const sb = { fz: null };                                   // fz = scroll range frozen while a thumb is being dragged
+function contentBounds() {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const add = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+  for (const c of comps.values()) { const d = dims(c); add(c.x, c.y); add(c.x + d.w, c.y + d.h); }
+  for (const w of wires) { if (w.path) for (const q of w.path) add(q.x, q.y); if (w.fs) add(w.fs.x, w.fs.y); if (w.fe) add(w.fe.x, w.fe.y); }
+  return x0 > x1 ? { x0: 0, y0: 0, x1: 0, y1: 0 } : { x0, y0, x1, y1 };
+}
+function sbAxis(h) {                                       // scrollable range (world units) of one axis
+  const s = view.s, size = (h ? cv.clientWidth : cv.clientHeight) / s, v0 = -(h ? view.ox : view.oy) / s;
+  let lo, hi;
+  if (sb.fz && sb.fz.h === h) { lo = sb.fz.lo; hi = sb.fz.hi; }
+  else {
+    const b = contentBounds(), pad = Math.max(200, size * .5);
+    lo = Math.min((h ? b.x0 : b.y0) - pad, v0); hi = Math.max((h ? b.x1 : b.y1) + pad, v0 + size);
+  }
+  return { lo, hi, size, v0, tot: hi - lo };
+}
+function sbGeom(h) {
+  const el = $(h ? 'sbH' : 'sbV'), a = sbAxis(h), track = h ? el.clientWidth : el.clientHeight;
+  const len = Math.max(24, Math.min(track, track * a.size / a.tot));
+  return { el, th: el.firstElementChild, a, track, len, free: Math.max(1e-9, a.tot - a.size) };
+}
+function updateScrollbars() {
+  for (const h of [true, false]) {
+    const g = sbGeom(h), pos = (g.track - g.len) * Math.max(0, Math.min(1, (g.a.v0 - g.a.lo) / g.free));
+    g.th.style[h ? 'left' : 'top'] = pos + 'px'; g.th.style[h ? 'width' : 'height'] = g.len + 'px';
+  }
+}
+function sbSetStart(h, v0, a) {                            // put the left / top edge of the view at world coordinate v0
+  v0 = Math.max(a.lo, Math.min(a.hi - a.size, v0));
+  if (h) view.ox = -v0 * view.s; else view.oy = -v0 * view.s;
+  need();
+}
+for (const h of [true, false]) {
+  const el = $(h ? 'sbH' : 'sbV'), th = el.firstElementChild;
+  th.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); th.setPointerCapture(e.pointerId);
+    const g = sbGeom(h); sb.fz = { h, lo: g.a.lo, hi: g.a.hi }; el.classList.add('drag');
+    const c0 = h ? e.clientX : e.clientY, v00 = g.a.v0;
+    const move = ev => { const k = Math.max(1, g.track - g.len); sbSetStart(h, v00 + ((h ? ev.clientX : ev.clientY) - c0) / k * g.free, g.a); };
+    const up = () => { th.removeEventListener('pointermove', move); th.removeEventListener('pointerup', up); th.removeEventListener('pointercancel', up); sb.fz = null; el.classList.remove('drag'); need(); };
+    th.addEventListener('pointermove', move); th.addEventListener('pointerup', up); th.addEventListener('pointercancel', up);
+  });
+  el.addEventListener('pointerdown', e => {                // click on the empty track: jump one page
+    if (e.target !== el) return;
+    const g = sbGeom(h), r = el.getBoundingClientRect(), c = (h ? e.clientX - r.left : e.clientY - r.top);
+    const t0 = parseFloat(g.th.style[h ? 'left' : 'top']) || 0;
+    sbSetStart(h, g.a.v0 + (c < t0 ? -1 : 1) * g.a.size * .9, g.a);
+  });
+}
+
+/* ---------- toolbar ---------- */
+$('bUndo').onclick = undo; $('bRedo').onclick = redo; $('bDel').onclick = deleteSel;
+$('bAll').onclick = () => { selectAll(); cv.focus(); };
+const renameSel = () => { if (selC.size === 1) renameComp(comps.get([...selC][0])); else setStatus('Select one part to rename.'); };
+$('bRename').onclick = renameSel; $('bFit').onclick = fit;
+$('bClear').onclick = () => { if (!comps.size || confirm('Clear the whole circuit?')) { pushUndo(); comps.clear(); wires = []; vals.clear(); waveReset(); doc = newId(); markDirty(); } };
+$('bSave').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([snapshot()], { type: 'application/json' }));
+  a.download = 'circuit.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+$('bLoad').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const t = await f.text(); JSON.parse(t); pushUndo(); waveReset(); restore(t); doc = newId(); setTimeout(fit, 80); } catch { setStatus('Could not read that file.', true); }
+  e.target.value = '';
+};
+$('bTruth').onclick = () => enqueue(async () => {
+  const j = await api('/api/truth', circuit(true));
+  const card = $('card'); card.innerHTML = '<h3>Truth table</h3>';
+  const t = document.createElement('table'), h = t.createTHead().insertRow();
+  [...j.inputs, ...j.outputs].forEach((n, i) => { const th = document.createElement('th'); th.textContent = n; if (i === j.inputs.length) th.className = 'split'; h.appendChild(th); });
+  const b = t.createTBody();
+  for (const row of j.rows) {
+    const tr = b.insertRow();
+    row.forEach((v, i) => { const td = tr.insertCell(); td.textContent = v; if (i === j.inputs.length) td.className = 'split'; if (i >= j.inputs.length && v) td.classList.add('o1'); });
+  }
+  card.appendChild(t);
+  const close = document.createElement('button'); close.textContent = 'Close'; close.style.marginTop = '12px'; close.onclick = () => $('modal').classList.remove('open');
+  card.appendChild(close); $('modal').classList.add('open');
+});
+$('modal').onclick = e => { if (e.target.id === 'modal') $('modal').classList.remove('open'); };
+
+/* ---------- NAND-only sequential examples ---------- */
+function buildNand(kind) {
+  const inp = (label, row, state = 0) => addComp('INPUT', 0, row * 80, { label, state }).id;
+  const out = (label, src, col, row) => connect(src, 0, addComp('OUTPUT', col * 120, row * 80, { label }).id, 0);
+  const gate = (col, row) => addComp('NAND', col * 120, row * 80).id;
+  const wire = (g, a, b = a) => { connect(a, 0, g, 0); connect(b, 0, g, 1); return g; };   // one source = inverter
+  const nand = (col, row, a, b) => wire(gate(col, row), a, b);
+  const gateN = (col, row, n = 2) => addComp('NAND', col * 120, row * 80, { n }).id;       // NAND with n inputs (wired later: feedback)
+  const link = (g, ...src) => src.forEach((a, pin) => connect(a, 0, g, pin));
+  function latch(col, row, s, r) {                       // cross-coupled pair; qb is made first so Q starts at 0
+    const qb = gate(col, row + 1), q = gate(col, row);
+    wire(qb, r, q); wire(q, s, qb); return [q, qb];
+  }
+  const outputs = ([q, qb], col) => { out('Q', q, col, 0); out('Qn', qb, col, 1); };
+  if (kind === 'sr') outputs(latch(2, 0, inp("S'", 0, 1), inp("R'", 1, 1)), 4);
+  else if (kind === 'gsr') { const S = inp('S', 0), EN = inp('EN', 1), R = inp('R', 2); outputs(latch(3, 0, nand(1, 0, S, EN), nand(1, 1, R, EN)), 5); }
+  else if (kind === 'd') {                               // D latch: 4 NAND
+    const D = inp('D', 0), EN = inp('EN', 1), n1 = nand(1, 0, D, EN);
+    outputs(latch(3, 0, n1, nand(2, 1, n1, EN)), 5);
+  } else if (kind === 'srff') {                          // clocked SR flip-flop (level triggered): 4 NAND
+    const S = inp('S', 0), CLK = inp('CLK', 1), R = inp('R', 2);
+    outputs(latch(3, 0, nand(1, 0, S, CLK), nand(1, 1, R, CLK)), 5);
+  } else if (kind === 'dff') {                           // D flip-flop, rising edge: 6 NAND (g3 has 3 inputs)
+    const D = inp('D', 4), CLK = inp('CLK', 1);
+    const [g1, g2, g3, g4, qb, q] = [gateN(1, 0), gateN(1, 2), gateN(2, 3, 3), gateN(3, 4), gateN(5, 3), gateN(5, 1)];
+    link(g1, g4, g2); link(g2, g1, CLK); link(g3, g2, CLK, g4); link(g4, g3, D); link(q, g2, qb); link(qb, q, g3);
+    out('Q', q, 7, 1); out('Qn', qb, 7, 3);
+  } else if (kind === 'jkff' || kind === 'tff') {        // master-slave (output changes when CLK falls): 9 NAND (2 with 3 inputs)
+    const jk = kind === 'jkff', J = inp(jk ? 'J' : 'T', 0), CLK = inp('CLK', 1), K = jk ? inp('K', 2) : J;
+    const [m1, m2, mqb, mq, nclk, s1, s2, qb, q] = [gateN(1, 0, 3), gateN(1, 2, 3), gateN(2, 2), gateN(2, 0), gateN(1, 1), gateN(3, 0), gateN(3, 2), gateN(4, 2), gateN(4, 0)];
+    link(m1, J, qb, CLK); link(m2, K, q, CLK); link(mq, m1, mqb); link(mqb, m2, mq); link(nclk, CLK, CLK);
+    link(s1, mq, nclk); link(s2, mqb, nclk); link(q, s1, qb); link(qb, s2, q);
+    out('Q', q, 6, 0); out('Qn', qb, 6, 2);
+  }
+}
+/* ---------- shift registers and ALU from ready-made blocks ---------- */
+function buildFromBlocks(kind) {
+  const inp = (label, x, y, state = 0) => addComp('INPUT', x, y, { label, state }).id;
+  const blk = (name, x, y, ...src) => { const c = addChip(name, x, y); src.forEach((a, pin) => { if (a != null) connect(...[].concat(a, 0).slice(0, 2), c.id, pin); }); return c.id; };
+  const out = (label, src, x, y) => connect(...[].concat(src, 0).slice(0, 2), addComp('OUTPUT', x, y, { label }).id, 0);
+  if (kind === 'alu') {                                  // S1 S0: 00 A+B, 01 A-B, 10 AND, 11 OR
+    const S0 = inp('S0', 0, 0), S1 = inp('S1', 0, 60), VCC = inp('VCC', 0, 120, 1), A = [], B = [], bx = [];
+    for (let i = 0; i < 4; i++) A.push(inp('A' + i, 0, 220 + i * 60));
+    for (let i = 0; i < 4; i++) B.push(inp('B' + i, 0, 500 + i * 60));
+    for (let i = 0; i < 4; i++) bx.push(blk('HALF_ADDER', 200, i * 100, B[i], S0));      // SUM = B xor S0
+    const add = blk('ADDER4', 440, 60, ...A, ...bx, S0), res = [];
+    for (let i = 0; i < 4; i++) {
+      const y = 440 + i * 200, and = blk('HALF_ADDER', 200, y, A[i], B[i]), or = blk('MUX2', 440, y, B[i], A[i], A[i]);
+      const m = blk('MUX4', 680, y - 100, [add, i], [add, i], [and, 1], or, S0, S1);
+      res.push(m); out('R' + i, m, 900, y - 40);
+    }
+    out('Cout', blk('MUX2', 680, 60, [add, 4], null, S1), 900, 80);
+    const any = blk('ENCODER42', 900, 1160, ...res);
+    out('Zero', blk('HALF_ADDER', 1100, 1160, [any, 2], VCC), 1280, 1180);
+    return;
+  }
+  const CLK = inp('CLK', 0, 0), usr = kind === 'usr', bidir = kind === 'bidir', piso = kind === 'piso';
+  const SI = ['siso', 'sipo', 'piso'].includes(kind) ? inp('SI', 0, 80) : null;
+  const R = usr || bidir ? inp(usr ? 'SR_IN' : 'R_IN', 0, 80) : null, L = usr || bidir ? inp(usr ? 'SL_IN' : 'L_IN', 0, 160) : null;
+  const S1 = usr ? inp('S1', 0, 240) : null, S0 = usr || bidir ? inp(usr ? 'S0' : 'DIR', 0, 320) : null;
+  const load = piso ? inp('SH/LD', 0, 160) : null;
+  const ff = [0, 1, 2, 3].map(i => blk('DFF', 380 + i * 360, 200, null, CLK));
+  ff.forEach((f, i) => {
+    const x = 180 + i * 360, prev = i ? ff[i - 1] : (usr || bidir ? R : SI), next = i < 3 ? ff[i + 1] : L;
+    let d = prev;
+    if (kind === 'pipo') d = inp('D' + i, x, 420);
+    if (piso) d = blk('MUX2', x, 200, inp('P' + i, x, 420), prev, load);                 // 0 load, 1 shift
+    if (bidir) d = blk('MUX2', x, 200, next, prev, S0);                                  // 0 left, 1 right
+    if (usr) d = blk('MUX4', x, 180, f, prev, next, inp('P' + i, x, 420), S0, S1);       // hold, right, left, load
+    connect(d, 0, f, 0);
+    if (!['siso', 'piso'].includes(kind)) out('Q' + i, f, 440 + i * 360, 100);
+  });
+  if (kind === 'siso' || piso) out('SO', ff[3], 1640, 220);
+}
+
+/* ---------- examples ---------- */
+function loadExample(kind) {
+  pushUndo(); doc = newId(); comps.clear(); wires = []; nextId = 1; nextWid = 1; vals.clear(); selC.clear(); selW.clear(); waveReset();
+  const A = (t, x, y, ex) => addComp(t, x, y, ex).id, L = (a, b, p) => connect(a, 0, b, p), K = (n, x, y) => addChip(n, x, y).id, LP = (a, fp, b, p) => connect(a, fp, b, p);
+  if (kind.startsWith('n_')) buildNand(kind.slice(2));
+  else if (kind.startsWith('b_')) buildFromBlocks(kind.slice(2));
+  else if (kind === 'half') {
+    const a = A('INPUT', 0, 0, { label: 'A' }), b = A('INPUT', 0, 60, { label: 'B' });
+    const x = A('XOR', 160, 0), n = A('AND', 160, 80);
+    const s = A('OUTPUT', 300, 0, { label: 'Sum' }), c = A('OUTPUT', 300, 80, { label: 'Carry' });
+    L(a, x, 0); L(b, x, 1); L(a, n, 0); L(b, n, 1); L(x, s, 0); L(n, c, 0);
+  } else if (kind === 'latch') {
+    const r = A('INPUT', 0, 0, { label: 'R' }), s = A('INPUT', 0, 120, { label: 'S' });
+    const q = A('NOR', 160, 0), qb = A('NOR', 160, 120);
+    const oq = A('OUTPUT', 300, 0, { label: 'Q' }), ob = A('OUTPUT', 300, 120, { label: 'Q̄' });
+    L(r, q, 0); L(qb, q, 1); L(s, qb, 0); L(q, qb, 1); L(q, oq, 0); L(qb, ob, 0);
+  } else if (kind === 'adder4b') {
+    const adder = K('ADDER4', 260, 0);
+    for (let i = 0; i < 4; i++) { LP(A('INPUT', 0, i * 60, { label: 'A' + i }), 0, adder, i); }
+    for (let i = 0; i < 4; i++) { LP(A('INPUT', 0, 240 + i * 60, { label: 'B' + i }), 0, adder, 4 + i); }
+    LP(A('INPUT', 0, 480, { label: 'Cin' }), 0, adder, 8);
+    for (let k = 0; k < 5; k++) LP(adder, k, A('OUTPUT', 460, k * 60, { label: k < 4 ? 'S' + k : 'Cout' }), 0);
+  } else if (kind === 'counter' || kind === 'clockdemo') {
+    const clk = kind === 'counter' ? A('INPUT', 0, 20, { label: 'CLK' }) : A('CLOCK', 0, 20, { label: 'CLK', hz: 2, run: true });
+    const t = A('INPUT', 0, 100, { label: 'T', state: 1 });
+    let prev = null;
+    for (let i = 0; i < 3; i++) {
+      const f = K('TFF', 160 + i * 240, 0);
+      LP(t, 0, f, 0);
+      if (i === 0) LP(clk, 0, f, 1); else LP(prev, 1, f, 1);       // QN of the previous stage clocks this one
+      LP(f, 0, A('OUTPUT', 330 + i * 240, -60, { label: 'Q' + i }), 0);
+      prev = f;
+    }
+  } else if (kind === 'adder') {
+    let bits = parseInt(prompt('How many bits? (1 to 256)', '8'), 10);
+    if (!(bits >= 1)) return; bits = Math.min(256, bits);
+    let cin = A('INPUT', 0, 120, { label: 'Cin' }), carry = cin;
+    for (let i = 0; i < bits; i++) {
+      const y = i * 260 + (i ? 0 : 0);
+      const a = A('INPUT', 0, y, { label: 'A' + i }), b = A('INPUT', 0, y + 60, { label: 'B' + i });
+      const x1 = A('XOR', 160, y), a1 = A('AND', 160, y + 100);
+      const x2 = A('XOR', 320, y), a2 = A('AND', 320, y + 100), o = A('OR', 460, y + 100);
+      const s = A('OUTPUT', 460, y, { label: 'S' + i });
+      L(a, x1, 0); L(b, x1, 1); L(a, a1, 0); L(b, a1, 1);
+      L(x1, x2, 0); L(carry, x2, 1); L(x1, a2, 0); L(carry, a2, 1);
+      L(a1, o, 0); L(a2, o, 1); L(x2, s, 0); carry = o;
+    }
+    A('OUTPUT', 600, (bits - 1) * 260 + 100, { label: 'Cout' }); L(carry, [...comps.keys()].pop(), 0);
+  }
+  if (kind === 'clockdemo') { waveAddAll(); setWaveOpen(true); }      // show the timing diagram straight away
+  markDirty(); setTimeout(fit, 80);
+}
+$('examples').onchange = e => { if (e.target.value) loadExample(e.target.value); e.target.value = ''; };
+
+/* ---------- waveform viewer ---------- */
+/* Every change of a tracked signal is stored as (time, value). Time is real time, so clocks show up as true square waves. */
+const wave = { open: false, signals: [], keys: new Set(), hist: new Map(), win: 10, paused: false, tPause: 0, t0: performance.now(), names: '' };
+const WV = { ROW: 34, AXIS: 24, LBL: 170 };
+const wv = $('wv'), wctx = wv.getContext('2d');
+let waveRAF = 0;
+
+const sigKey = (id, pin) => (pin == null ? String(id) : id + '.' + pin);
+const valOf = s => vals.get(s.pin == null ? s.id : s.id + '.' + s.pin);
+function sigName(s) {
+  const c = comps.get(s.id); if (!c) return '?';
+  if (s.pin != null) { const d = chipOf(c); return (d ? d.outputs[s.pin] : 'out') + ' · ' + (c.label || (d ? d.title : 'block')); }
+  return c.label || (c.type + ' #' + c.id);
+}
+function sigColor(s) {
+  const c = comps.get(s.id);
+  return !c ? C.dim : (c.type === 'INPUT' || c.type === 'CLOCK') ? '#6cb6ff' : c.type === 'OUTPUT' ? C.led : C.on;
+}
+function addSignal(id, pin) {
+  const k = sigKey(id, pin); if (wave.keys.has(k) || !comps.has(id)) return;
+  wave.signals.push({ k, id, pin }); wave.keys.add(k);
+  wave.hist.set(k, { t: [performance.now()], v: [valOf({ id, pin }) ? 1 : 0] });
+  renderChips();
+}
+function removeSignal(k) {
+  wave.signals = wave.signals.filter(s => s.k !== k); wave.keys.delete(k); wave.hist.delete(k); renderChips();
+}
+function recordChange(id, v, t) {                  // called for every value the server reports as changed
+  const k = String(id); if (!wave.keys.has(k)) return;
+  const h = wave.hist.get(k), n = h.v.length - 1, nv = v ? 1 : 0;
+  if (h.v[n] === nv) return;
+  h.t.push(Math.max(t, h.t[n])); h.v.push(nv);      // never go back in time
+}
+function waveSync(t) { for (const s of wave.signals) recordChange(s.k, valOf(s), t); }
+function waveReset() {
+  wave.signals = []; wave.keys.clear(); wave.hist.clear(); wave.t0 = performance.now(); renderChips();
+}
+function waveAddAll() {
+  const list = [...comps.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+  list.filter(c => c.type === 'INPUT' || c.type === 'CLOCK').forEach(c => addSignal(c.id, null));
+  list.filter(c => c.type === 'OUTPUT').forEach(c => addSignal(c.id, null));
+}
+function renderChips() {
+  const box = $('waveChips'); box.innerHTML = '';
+  wave.signals.forEach(s => {
+    const sp = document.createElement('span'); sp.className = 'wchip'; sp.append(sigName(s));
+    const b = document.createElement('button'); b.textContent = '×'; b.title = 'Remove from waveform'; b.setAttribute('aria-label', 'Remove ' + sigName(s));
+    b.onclick = () => removeSignal(s.k); sp.appendChild(b); box.appendChild(sp);
+  });
+  wave.names = wave.signals.map(sigName).join('|');
+}
+function buildWaveMenu() {
+  const m = $('wMenu'); m.innerHTML = '';
+  const groups = [['Inputs and clocks', []], ['Outputs', []], ['Gates', []], ['Block outputs', []]];
+  for (const c of comps.values()) {
+    const d = chipOf(c);
+    if (c.type === 'INPUT' || c.type === 'CLOCK') groups[0][1].push([c.id, null]);
+    else if (c.type === 'OUTPUT') groups[1][1].push([c.id, null]);
+    else if (d) d.outputs.forEach((_, k) => groups[3][1].push([c.id, k]));
+    else groups[2][1].push([c.id, null]);
+  }
+  if (!comps.size) { m.textContent = 'The circuit is empty.'; return; }
+  for (const [title, items] of groups) {
+    if (!items.length) continue;
+    const h = document.createElement('h4'); h.textContent = title + (items.length > 150 ? ' (first 150)' : ''); m.appendChild(h);
+    for (const [id, pin] of items.slice(0, 150)) {
+      const k = sigKey(id, pin), lab = document.createElement('label'), cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = wave.keys.has(k);
+      cb.onchange = () => (cb.checked ? addSignal(id, pin) : removeSignal(k));
+      lab.append(cb, sigName({ id, pin })); m.appendChild(lab);
+    }
+  }
+}
+function setWaveOpen(b) {
+  wave.open = b; $('wavePanel').classList.toggle('open', b);
+  if (b && !waveRAF) waveRAF = requestAnimationFrame(waveLoop);
+}
+function waveLoop() { waveRAF = 0; if (!wave.open) return; drawWave(); waveRAF = requestAnimationFrame(waveLoop); }
+function fitText(g, t, maxW) { while (t.length > 1 && g.measureText(t).width > maxW) t = t.slice(0, -2) + '…'; return t; }
+
+function drawWave() {
+  const g = wctx, dpr = devicePixelRatio || 1, W = Math.max(320, $('waveScroll').clientWidth);
+  wave.signals = wave.signals.filter(s => { const c = comps.get(s.id); return c && (s.pin == null || chipOf(c)); });   // drop signals of deleted parts
+  if (wave.signals.map(sigName).join('|') !== wave.names) { wave.keys = new Set(wave.signals.map(s => s.k)); renderChips(); }
+  const n = wave.signals.length, rows = Math.max(2, n), H = rows * WV.ROW + WV.AXIS;
+  if (wv.width !== Math.round(W * dpr) || wv.height !== Math.round(H * dpr)) { wv.width = Math.round(W * dpr); wv.height = Math.round(H * dpr); wv.style.height = H + 'px'; }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  const px0 = WV.LBL + 8, px1 = W - 14, pw = px1 - px0, now = performance.now();
+  const R = wave.paused ? wave.tPause : now, L = R - wave.win * 1000, X = t => px0 + (t - L) / (R - L) * pw;
+  // trim very old history
+  for (const h of wave.hist.values()) while (h.t.length > 2 && h.t[1] < now - 130000) { h.t.shift(); h.v.shift(); }
+  // time grid
+  const step = wave.win <= 2 ? 0.25 : wave.win <= 10 ? 1 : wave.win <= 30 ? 5 : 10, plotH = rows * WV.ROW;
+  g.font = '10.5px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineWidth = 1;
+  for (let ts = Math.max(0, Math.ceil((L - wave.t0) / 1000 / step) * step); wave.t0 + ts * 1000 <= R; ts += step) {
+    const x = X(wave.t0 + ts * 1000);
+    g.strokeStyle = C.grid; g.beginPath(); g.moveTo(Math.round(x) + .5, 0); g.lineTo(Math.round(x) + .5, plotH); g.stroke();
+    g.fillStyle = C.dim; g.fillText((step < 1 ? ts.toFixed(2) : ts.toFixed(0)) + ' s', x, plotH + 15);
+  }
+  g.strokeStyle = C.edge; g.beginPath(); g.moveTo(px0 + .5, 0); g.lineTo(px0 + .5, plotH); g.stroke();
+  if (!n) {
+    g.fillStyle = C.dim; g.font = '13px "Segoe UI", sans-serif'; g.textAlign = 'center';
+    g.fillText('No signals yet - use "Add signal", "Add selected" or "Add all inputs & outputs".', W / 2, plotH / 2 + 4);
+  }
+  wave.signals.forEach((s, i) => {
+    const top = i * WV.ROW, hi = top + 8, lo = top + WV.ROW - 9, v = valOf(s) ? 1 : 0, col = sigColor(s);
+    g.strokeStyle = C.grid; g.beginPath(); g.moveTo(0, top + WV.ROW - .5); g.lineTo(W, top + WV.ROW - .5); g.stroke();
+    g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = '12px "Segoe UI", sans-serif'; g.fillStyle = C.text;
+    g.fillText(fitText(g, sigName(s), WV.LBL - 36), 8, top + WV.ROW / 2);
+    g.textAlign = 'right'; g.font = 'bold 12px ui-monospace, Consolas, monospace'; g.fillStyle = v ? col : C.dim; g.fillText(String(v), WV.LBL - 6, top + WV.ROW / 2);
+    const h = wave.hist.get(s.k); if (!h) return;
+    g.save(); g.beginPath(); g.rect(px0 + 1, top, pw + 1, WV.ROW); g.clip();
+    let i0 = 0; for (let j = 0; j < h.t.length; j++) { if (h.t[j] <= L) i0 = j; else break; }
+    const yv = j => (h.v[j] ? hi : lo);
+    g.beginPath(); g.moveTo(h.t[i0] <= L ? px0 : X(h.t[i0]), yv(i0));
+    let last = i0;
+    for (let j = i0 + 1; j < h.t.length && h.t[j] <= R; j++) { const xj = X(h.t[j]); g.lineTo(xj, yv(j - 1)); g.lineTo(xj, yv(j)); last = j; }
+    g.lineTo(px1, yv(last));
+    g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = 'miter'; g.stroke(); g.restore();
+  });
+  if (wave.paused) { g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.fillStyle = C.warn || '#ffb454'; g.font = 'bold 11px "Segoe UI", sans-serif'; g.fillText('PAUSED', W - 14, 12); }
+}
+
+$('bWave').onclick = () => setWaveOpen(!wave.open);
+$('wClose').onclick = () => setWaveOpen(false);
+$('wAdd').onclick = e => { e.stopPropagation(); const m = $('wMenu'); if (m.classList.toggle('open')) buildWaveMenu(); };
+$('wMenu').onclick = e => e.stopPropagation();
+document.addEventListener('click', () => $('wMenu').classList.remove('open'));
+$('wAll').onclick = waveAddAll;
+$('wSel').onclick = () => {
+  const before = wave.signals.length;
+  for (const id of selC) {
+    const c = comps.get(id); if (!c) continue;
+    const d = chipOf(c);
+    if (d) d.outputs.forEach((_, k) => addSignal(id, k)); else addSignal(id, null);
+  }
+  for (const wid of selW) {                                        // a selected wire = the signal it carries
+    const w = wires.find(x => x.id === wid), sc = w && comps.get(w.from);
+    if (sc) addSignal(w.from, chipOf(sc) ? (w.fp || 0) : null);
+  }
+  if (wave.signals.length === before) setStatus('Select a gate, input, output, block or wire first, or use "Add signal".');
+};
+$('wWin').onchange = e => { wave.win = parseFloat(e.target.value); };
+$('wPause').onclick = () => {
+  wave.paused = !wave.paused; if (wave.paused) wave.tPause = performance.now();
+  $('wPause').textContent = wave.paused ? 'Resume' : 'Pause';
+};
+$('wClear').onclick = () => {
+  const now = performance.now(); wave.t0 = now;
+  for (const s of wave.signals) wave.hist.set(s.k, { t: [now], v: [valOf(s) ? 1 : 0] });
+};
+$('wPng').onclick = () => {
+  drawWave();
+  wv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'waveform.png'; a.click(); URL.revokeObjectURL(a.href); });
+};
+
+/* ---------- start ---------- */
+resize();
+fetch('/api/chips').then(r => r.json()).then(list => { list.forEach(d => (chipDefs[d.name] = d)); buildBlocks(list); })
+  .catch(() => setStatus('Could not load the block list.', true))
+  .finally(() => { loadExample('half'); undoS = []; });
+</script>
+</body>
+</html>
