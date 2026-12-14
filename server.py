@@ -6,7 +6,9 @@ server.py - tiny Flask backend for the logic editor.
 
 Endpoints
     POST /api/compile  {components, wires}  -> compile circuit, return all signal values
-    POST /api/set      {changes: {id: 0|1}} -> flip inputs, return only the signals that changed
+    POST /api/set      {changes: {id: 0|1}, t} -> flip inputs, return only the signals that changed.
+                       With propagation delays (stats.timed) the reply is a list of timestamped
+                       events instead: {timed: true, events: [[t_ms, id, value], ...], resume}
     POST /api/truth    {components, wires}  -> full truth table (bit-parallel)
 """
 
@@ -79,6 +81,14 @@ def set_inputs():
         if engine is None or not engine.compiled:
             return jsonify(error="circuit not compiled yet"), 409
         t0 = time.perf_counter()
+        if engine.timed:
+            try:
+                t_ms = float(data.get("t"))
+            except (TypeError, ValueError):
+                t_ms = engine.now / 1000.0
+            events, osc, resume = engine.timed_set(changes, t_ms)
+            ms = (time.perf_counter() - t0) * 1000
+            return jsonify(timed=True, events=events, resume=resume, oscillating=osc, eval_ms=round(ms, 4))
         changed, osc = engine.set_inputs(changes)
         ms = (time.perf_counter() - t0) * 1000
     return jsonify(changed=changed, oscillating=osc, eval_ms=round(ms, 4))

@@ -322,7 +322,7 @@ def expand(components, wires):
             out_w.append({"from": names[src], "to": names[dst], "pin": pin})
         for k, (_, gname) in enumerate(spec["outputs"]):              # output buffers (reported)
             oid = f"{cid}.{k}"
-            out_c.append({"id": oid, "type": "BUF"})
+            out_c.append({"id": oid, "type": "BUF", "delay": c.get("delay", 0)})   # a block's delay sits on its outputs
             out_buf[(cid, k)] = oid
             out_w.append({"from": names[gname], "to": oid, "pin": 0})
 
